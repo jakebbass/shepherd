@@ -1,7 +1,8 @@
 # Shepherd V1 database (Supabase)
 
 - `migrations/20261212000000_v1_schema.sql`: the V1 schema migration (apply with `supabase db push` or the Supabase migration tools).
-- `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, the migration, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 68 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 68 pass as of 2026-12-12.
+- `migrations/20261212010000_private_helpers.sql`: moves the RLS helpers `settings()`, `is_blocked_between()` and `can_see_post()` into a `private` schema that the Data API doesn't expose.
+- `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, the migrations in order, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 68 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 68 pass as of 2026-12-12.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
