@@ -1,0 +1,42 @@
+# Shepherd V1 database (Supabase)
+
+- `migrations/20261212000000_v1_schema.sql`: the V1 schema migration (apply with `supabase db push` or the Supabase migration tools).
+- `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, the migration, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 68 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 68 pass as of 2026-12-12.
+- Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
+
+## How privacy is enforced
+Raw tables are readable only by their owner. Anything one member sees about another goes through a SECURITY DEFINER function that returns only safe columns:
+
+| Who | Sees | Never sees |
+|---|---|---|
+| Intercessor | `get_my_pings()`: approved 280-char summary, struggle, scripture after accepting | requester id, transcript, crisis flag |
+| Requester | own `prayer_requests` row (Realtime on `status`, `accepted_count`, `prayed_count`) | who was pinged or who accepted |
+| Wall reader | `get_wall_feed()`: label ("A brother or sister in Christ" / "Sarah M."), body, Amen count | author id |
+| Blocker | `my_blocked_authors()`: snippet of the post they blocked from | the blocked person's id |
+| Moderator | `get_moderation_queue()`: post, reasons, counts, author history counts, first name only if the author opted in | email, ids, requester names |
+
+## Tables
+profiles, push_tokens (Expo), app_settings (all tunables), bible_verses, struggles, scripture_passages (vetted, vector(1536), HNSW), passage_struggles, prayer_requests, prayer_request_scriptures, pings, saved_prayers, wall_posts, amens, reports, post_hides, blocks, moderation_actions, moderation_reminders, member_notices. Private storage bucket `sword-audio` (path `<user_id>/...`).
+
+## Server-enforced rules
+- **Wall posting**: only through `create_wall_post` (service role), so the pre-post check can't be skipped. Verdict `clear` → live, `review`/`self_harm` → "Waiting for review" (max 3 held). 2 live posts per rolling 24h (deleted or removed posts still count; held posts don't), 300 words, guidelines must be accepted, not paused, not banned. Error `wall_post_limit` / `posting_paused` carry the next allowed time in `hint`; `my_wall_quota()` gives it up front.
+- **Reports** (`report_post`): post leaves the reporter's feed at once; hidden for everyone at 3 distinct members or 1 "Threat or violence"/"Sexual or inappropriate" report. 2 blocks of one author in 7 days also queue their latest post.
+- **Moderation** (`moderate`, `moderate_ping_report`): keep (also approves held posts), remove, remove and pause, ban. Strikes over 12 months: notice → 7-day pause → ban; threat/sexual ban at once; "Not backed by Scripture" and "Someone may be in danger" never count. Ban removes all their posts and takes them out of the intercessor pool. Author notices are in-app cards (`member_notices`), no push.
+- **Reminders**: `claim_moderation_reminders()` returns items due a push (new, 12h, 20h), each once.
+- **Account deletion**: `profiles.keep_wall_posts_on_delete` false (default) deletes their posts; true keeps live posts with the anonymous label and no link to any account.
+- **Pings**: 3 to 5 per batch, 3-minute window, closes at 2 accepts (row lock prevents overshoot), up to 5 batches, nobody pinged twice, requester never pinged, one open ping per intercessor, least-recently-pinged first. `rollover_pings()` every 15s via pg_cron. Blocks don't apply to pings (spec).
+- **Crisis**: a crisis-flagged request gets 911/988 only and `request_intercessors` refuses it (`crisis_hotline_only`).
+- **Caps**: 20 Sword uses/day (`sword_quota_ok()`), 3 intercessor requests/day.
+- **Retention**: removed posts, closed reports and moderation log kept 12 months; author-deleted posts purged after 30 days (daily cron).
+- `enforce_subscription` flag (off for the founding cohort) gates pinging on trial/RevenueCat entitlement.
+
+## Edge Functions this assumes
+- `sword`: audio → transcription → crisis check → embed → `match_scriptures()` → Claude Haiku 5.5 → insert `prayer_requests` + `prayer_request_scriptures`, then delete the audio.
+- `wall-post`: crisis check + moderation endpoint + word/link list → `create_wall_post()`; clear rule breaks are refused and never stored.
+- `send-ping-push`: Database Webhook on `pings` INSERT → Expo push.
+- `moderation-reminders`: every minute, `claim_moderation_reminders()` → Expo push to moderators.
+- `moderation`: after a ban, signs the member out (auth admin API).
+- `delete-account`: sets the keep/remove choice, then deletes the auth user.
+- `revenuecat-webhook`: writes `profiles.entitlement_*`.
+
+All guesses are marked `-- GUESS:` in the SQL.
