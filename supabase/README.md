@@ -1,7 +1,9 @@
 # Shepherd V1 database (Supabase)
 
 - `migrations/20261212000000_v1_schema.sql`: the V1 schema migration (apply with `supabase db push` or the Supabase migration tools).
-- `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, the migration, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 68 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 68 pass as of 2026-12-12.
+- `migrations/20261212205637_health_data_consent.sql`: separate, withdrawable consent for consumer health data (WA My Health My Data Act, NV SB 370) before the Sword collects anything. Adds `health_data_consents` (append-only record), `app_settings.health_consent_version`, and `grant_health_consent()`, `withdraw_health_consent()`, `has_health_consent(user)`. The `sword` Edge Function must call `has_health_consent(requester)` before storing audio, transcribing or calling a model. Applied to the live project on 2026-12-12.
+- Live project migration history: the V1 schema was applied without a history row, so before using `supabase db push` run `supabase migration repair --status applied 20261212000000` once.
+- `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, the migration, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 68 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 68 pass as of 2026-12-12. `tests/test_health_consent.sql` (stub, both migrations, then this file on a fresh database): 15 consent checks, all passing.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
@@ -16,7 +18,7 @@ Raw tables are readable only by their owner. Anything one member sees about anot
 | Moderator | `get_moderation_queue()`: post, reasons, counts, author history counts, first name only if the author opted in | email, ids, requester names |
 
 ## Tables
-profiles, push_tokens (Expo), app_settings (all tunables), bible_verses, struggles, scripture_passages (vetted, vector(1536), HNSW), passage_struggles, prayer_requests, prayer_request_scriptures, pings, saved_prayers, wall_posts, amens, reports, post_hides, blocks, moderation_actions, moderation_reminders, member_notices. Private storage bucket `sword-audio` (path `<user_id>/...`).
+profiles, push_tokens (Expo), health_data_consents, app_settings (all tunables), bible_verses, struggles, scripture_passages (vetted, vector(1536), HNSW), passage_struggles, prayer_requests, prayer_request_scriptures, pings, saved_prayers, wall_posts, amens, reports, post_hides, blocks, moderation_actions, moderation_reminders, member_notices. Private storage bucket `sword-audio` (path `<user_id>/...`).
 
 ## Server-enforced rules
 - **Wall posting**: only through `create_wall_post` (service role), so the pre-post check can't be skipped. Verdict `clear` → live, `review`/`self_harm` → "Waiting for review" (max 3 held). 2 live posts per rolling 24h (deleted or removed posts still count; held posts don't), 300 words, guidelines must be accepted, not paused, not banned. Error `wall_post_limit` / `posting_paused` carry the next allowed time in `hint`; `my_wall_quota()` gives it up front.

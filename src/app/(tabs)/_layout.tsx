@@ -1,0 +1,74 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router/js-tabs';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, View, type ColorValue } from 'react-native';
+
+import { colors } from '@/constants/theme';
+import { registerPushToken } from '@/lib/push';
+import { useSession } from '@/providers/session';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+const icon = (name: IconName) =>
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Ionicons name={name} color={color as string} size={size} />;
+  };
+
+export default function TabsLayout() {
+  const { session } = useSession();
+  const userId = session?.user.id;
+
+  // Save this device's push token once the member is fully signed in.
+  useEffect(() => {
+    if (!userId) return;
+    registerPushToken(userId).catch((e) => console.warn('[push]', e?.message ?? e));
+  }, [userId]);
+
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border },
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textMuted,
+      }}>
+      <Tabs.Screen name="index" options={{ title: 'The Wall', tabBarIcon: icon('reader-outline') }} />
+      <Tabs.Screen
+        name="sword"
+        options={{
+          title: 'Sword',
+          tabBarAccessibilityLabel: 'The Sword: get Scripture and prayer now',
+          tabBarButton: ({ onPress, accessibilityState }) => (
+            <View style={styles.swordWrap}>
+              <Pressable
+                onPress={onPress}
+                accessibilityRole="button"
+                accessibilityLabel="The Sword: get Scripture and prayer now"
+                accessibilityState={accessibilityState}
+                style={({ pressed }) => [styles.sword, pressed && { opacity: 0.85 }]}>
+                <Ionicons name="flash" size={28} color={colors.accentText} />
+              </Pressable>
+            </View>
+          ),
+        }}
+      />
+      <Tabs.Screen name="prayer-room" options={{ title: 'Prayer Room', tabBarIcon: icon('people-outline') }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings-outline') }} />
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  swordWrap: { flex: 1, alignItems: 'center' },
+  sword: {
+    marginTop: -18,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: colors.background,
+  },
+});

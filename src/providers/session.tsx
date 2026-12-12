@@ -1,0 +1,158 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Session } from '@supabase/supabase-js';
+import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+
+import { signOut as authSignOut } from '@/lib/auth';
+import { unregisterPushToken } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
+
+export type Profile = {
+  id: string;
+  first_name: string | null;
+  last_initial: string | null;
+  status: 'active' | 'banned';
+  role: 'member' | 'moderator' | 'admin';
+  terms_accepted_at: string | null;
+  guidelines_accepted_at: string | null;
+  guidelines_version: number | null;
+  is_available_to_pray: boolean;
+};
+
+type SessionState = {
+  isLoading: boolean;
+  session: Session | null;
+  profile: Profile | null;
+  /** Current Community Guidelines version from app_settings. */
+  guidelinesVersion: number;
+  hasHealthConsent: boolean;
+  /** The member has seen the health-data consent step (agreed or chose "Not now"). */
+  healthConsentAsked: boolean;
+  needsOnboarding: boolean;
+  /** First name from Apple/Google, used to prefill onboarding. */
+  suggestedFirstName?: string;
+  setSuggestedFirstName: (name?: string) => void;
+  refresh: () => Promise<void>;
+  markHealthConsentAsked: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+const SessionContext = createContext<SessionState | null>(null);
+
+export function useSession() {
+  const value = use(SessionContext);
+  if (!value) throw new Error('useSession must be used inside <SessionProvider>');
+  return value;
+}
+
+const askedKey = (userId: string) => `shepherd.healthConsentAsked.${userId}`;
+
+async function loadMember(userId: string) {
+  const [p, s, c, asked] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, first_name, last_initial, status, role, terms_accepted_at, guidelines_accepted_at, guidelines_version, is_available_to_pray')
+      .eq('id', userId)
+      .maybeSingle(),
+    supabase.from('app_settings').select('guidelines_version').maybeSingle(),
+    supabase.rpc('has_health_consent'),
+    AsyncStorage.getItem(askedKey(userId)),
+  ]);
+  if (p.error) console.warn('[session] profile', p.error.message);
+  // If the consent function can't be reached, treat it as "no consent".
+  if (c.error) console.warn('[session] has_health_consent', c.error.message);
+  const consented = c.data === true;
+  return {
+    userId,
+    profile: (p.data as Profile | null) ?? null,
+    hasHealthConsent: consented,
+    healthConsentAsked: consented || asked === '1',
+    guidelinesVersion: (s.data?.guidelines_version as number | undefined) ?? 1,
+  };
+}
+
+export function SessionProvider({ children }: PropsWithChildren) {
+  const [authReady, setAuthReady] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  // Everything loaded for one member, tagged with their id so a sign-out or
+  // account switch never shows the previous member's data.
+  const [loaded, setLoaded] = useState<{
+    userId: string;
+    profile: Profile | null;
+    hasHealthConsent: boolean;
+    healthConsentAsked: boolean;
+    guidelinesVersion: number;
+  } | null>(null);
+  const [guidelinesVersion, setGuidelinesVersion] = useState(1);
+  const [suggestedFirstName, setSuggestedFirstName] = useState<string>();
+
+  const userId = session?.user.id;
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!userId) return;
+    const member = await loadMember(userId);
+    setGuidelinesVersion(member.guidelinesVersion);
+    setLoaded(member);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    loadMember(userId).then((member) => {
+      if (!live) return;
+      setGuidelinesVersion(member.guidelinesVersion);
+      setLoaded(member);
+    });
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+
+  const markHealthConsentAsked = useCallback(async () => {
+    if (!userId) return;
+    await AsyncStorage.setItem(askedKey(userId), '1');
+    setLoaded((prev) => (prev && prev.userId === userId ? { ...prev, healthConsentAsked: true } : prev));
+  }, [userId]);
+
+  const signOut = useCallback(async () => {
+    try {
+      await unregisterPushToken();
+    } finally {
+      await authSignOut();
+    }
+  }, []);
+
+  const value = useMemo<SessionState>(() => {
+    const current = loaded && loaded.userId === userId ? loaded : null;
+    const profile = current?.profile ?? null;
+    const healthConsentAsked = current?.healthConsentAsked ?? false;
+    const agreementsDone =
+      !!profile?.terms_accepted_at &&
+      !!profile?.guidelines_accepted_at &&
+      (profile?.guidelines_version ?? 0) >= guidelinesVersion;
+    return {
+      isLoading: !authReady || (!!session && !current),
+      session,
+      profile,
+      guidelinesVersion,
+      hasHealthConsent: current?.hasHealthConsent ?? false,
+      healthConsentAsked,
+      needsOnboarding: !!session && (!profile?.first_name || !agreementsDone || !healthConsentAsked),
+      suggestedFirstName,
+      setSuggestedFirstName,
+      refresh,
+      markHealthConsentAsked,
+      signOut,
+    };
+  }, [authReady, session, userId, loaded, guidelinesVersion, suggestedFirstName, refresh, markHealthConsentAsked, signOut]);
+
+  return <SessionContext value={value}>{children}</SessionContext>;
+}
