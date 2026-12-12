@@ -123,11 +123,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
   }, [userId]);
 
   const signOut = useCallback(async () => {
-    try {
-      await unregisterPushToken();
-    } finally {
-      await authSignOut();
-    }
+    // Must succeed first: otherwise this phone keeps getting the old account's pings.
+    await unregisterPushToken();
+    await authSignOut();
   }, []);
 
   const value = useMemo<SessionState>(() => {

@@ -75,9 +75,21 @@ export async function registerPushToken(userId: string): Promise<string | null> 
   return token;
 }
 
-/** Remove this device's token before signing out, so the next person on this phone can claim it. */
+/**
+ * Remove this device's token before signing out, so the old account's pings
+ * stop reaching this phone and the next person can claim the token. Looks the
+ * token up again if this launch hasn't registered yet, and throws if the
+ * delete fails so sign-out can stop and show an error instead.
+ */
 export async function unregisterPushToken() {
-  if (!currentToken) return;
-  await supabase.from('push_tokens').delete().eq('expo_token', currentToken);
+  let token = currentToken;
+  if (!token && Device.isDevice) {
+    const { granted } = await Notifications.getPermissionsAsync();
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+    if (granted && projectId) token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  }
+  if (!token) return;
+  const { error } = await supabase.from('push_tokens').delete().eq('expo_token', token);
+  if (error) throw new Error('Could not sign out this phone from prayer pings. Check your connection and try again.');
   currentToken = null;
 }
