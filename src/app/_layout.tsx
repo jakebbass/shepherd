@@ -55,6 +55,11 @@ function RootNavigator() {
         <Stack.Screen name="moderation/index" />
         <Stack.Screen name="moderation/[itemId]" />
       </Stack.Protected>
+
+      {/* Reachable while onboarding or banned too: Apple requires deletion for every account. */}
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
     </Stack>
   );
 }

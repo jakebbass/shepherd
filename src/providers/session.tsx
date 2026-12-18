@@ -16,6 +16,9 @@ export type Profile = {
   guidelines_accepted_at: string | null;
   guidelines_version: number | null;
   is_available_to_pray: boolean;
+  notify_pings: boolean;
+  notify_request_updates: boolean;
+  notify_moderation: boolean;
 };
 
 type SessionState = {
@@ -50,7 +53,7 @@ async function loadMember(userId: string) {
   const [p, s, c, asked] = await Promise.all([
     supabase
       .from('profiles')
-      .select('id, first_name, last_initial, status, role, terms_accepted_at, guidelines_accepted_at, guidelines_version, is_available_to_pray')
+      .select('id, first_name, last_initial, status, role, terms_accepted_at, guidelines_accepted_at, guidelines_version, is_available_to_pray, notify_pings, notify_request_updates, notify_moderation')
       .eq('id', userId)
       .maybeSingle(),
     supabase.from('app_settings').select('guidelines_version').maybeSingle(),
