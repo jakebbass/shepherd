@@ -1,7 +1,8 @@
 # Shepherd V1 database (Supabase)
 
 - `migrations/20261212000000_v1_schema.sql`: the V1 schema migration (apply with `supabase db push` or the Supabase migration tools).
-- `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, the migration, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 68 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 68 pass as of 2026-12-12.
+- `migrations/20261218000000_rename_sword_to_refuge.sql`: renames the Sword feature to Refuge (Psalm 46:1): `refuge_uses_per_day`, `refuge_quota_ok()`, bucket `refuge-audio` and its policies. Delete the empty `sword-audio` bucket in the dashboard afterwards (Supabase blocks deleting buckets from SQL).
+- `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, each migration in order, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 74 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion, Refuge quota and storage). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 74 pass as of 2026-12-18.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
@@ -16,7 +17,7 @@ Raw tables are readable only by their owner. Anything one member sees about anot
 | Moderator | `get_moderation_queue()`: post, reasons, counts, author history counts, first name only if the author opted in | email, ids, requester names |
 
 ## Tables
-profiles, push_tokens (Expo), app_settings (all tunables), bible_verses, struggles, scripture_passages (vetted, vector(1536), HNSW), passage_struggles, prayer_requests, prayer_request_scriptures, pings, saved_prayers, wall_posts, amens, reports, post_hides, blocks, moderation_actions, moderation_reminders, member_notices. Private storage bucket `sword-audio` (path `<user_id>/...`).
+profiles, push_tokens (Expo), app_settings (all tunables), bible_verses, struggles, scripture_passages (vetted, vector(1536), HNSW), passage_struggles, prayer_requests, prayer_request_scriptures, pings, saved_prayers, wall_posts, amens, reports, post_hides, blocks, moderation_actions, moderation_reminders, member_notices. Private storage bucket `refuge-audio` (path `<user_id>/...`).
 
 ## Server-enforced rules
 - **Wall posting**: only through `create_wall_post` (service role), so the pre-post check can't be skipped. Verdict `clear` → live, `review`/`self_harm` → "Waiting for review" (max 3 held). 2 live posts per rolling 24h (deleted or removed posts still count; held posts don't), 300 words, guidelines must be accepted, not paused, not banned. Error `wall_post_limit` / `posting_paused` carry the next allowed time in `hint`; `my_wall_quota()` gives it up front.
@@ -26,12 +27,12 @@ profiles, push_tokens (Expo), app_settings (all tunables), bible_verses, struggl
 - **Account deletion**: `profiles.keep_wall_posts_on_delete` false (default) deletes their posts; true keeps live posts with the anonymous label and no link to any account.
 - **Pings**: 3 to 5 per batch, 3-minute window, closes at 2 accepts (row lock prevents overshoot), up to 5 batches, nobody pinged twice, requester never pinged, one open ping per intercessor, least-recently-pinged first. `rollover_pings()` every 15s via pg_cron. Blocks don't apply to pings (spec).
 - **Crisis**: a crisis-flagged request gets 911/988 only and `request_intercessors` refuses it (`crisis_hotline_only`).
-- **Caps**: 20 Sword uses/day (`sword_quota_ok()`), 3 intercessor requests/day.
+- **Caps**: 20 Refuge uses/day (`refuge_quota_ok()`), 3 intercessor requests/day.
 - **Retention**: removed posts, closed reports and moderation log kept 12 months; author-deleted posts purged after 30 days (daily cron).
 - `enforce_subscription` flag (off for the founding cohort) gates pinging on trial/RevenueCat entitlement.
 
 ## Edge Functions this assumes
-- `sword`: audio → transcription → crisis check → embed → `match_scriptures()` → Claude Haiku 5.5 → insert `prayer_requests` + `prayer_request_scriptures`, then delete the audio.
+- `refuge`: audio → transcription → crisis check → embed → `match_scriptures()` → Claude Haiku 5.5 → insert `prayer_requests` + `prayer_request_scriptures`, then delete the audio.
 - `wall-post`: crisis check + moderation endpoint + word/link list → `create_wall_post()`; clear rule breaks are refused and never stored.
 - `send-ping-push`: Database Webhook on `pings` INSERT → Expo push.
 - `moderation-reminders`: every minute, `claim_moderation_reminders()` → Expo push to moderators.
