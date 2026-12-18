@@ -17,10 +17,10 @@
 --   3. A pg_cron job every 20 seconds calls the function again if anything is
 --      still waiting (pg_net hiccup, function cold start failure, Expo outage).
 --
--- The function only drains this outbox, so calling it needs no secret: an
--- outside caller could at most make waiting pushes go out a few seconds early.
--- Its URL comes from Vault secret `push_function_url`; until that exists,
--- rows simply wait in the outbox.
+-- The function's URL and a shared secret come from Vault (`push_function_url`,
+-- `push_kick_secret`). The database sends the secret in the `x-push-secret`
+-- header and the function refuses any call without it, so strangers can't
+-- run up function usage. Until both secrets exist, rows simply wait.
 --
 -- Push text never contains the request itself: lock screens are visible to
 -- anyone nearby. The summary is shown only inside the app.
@@ -54,16 +54,18 @@ revoke all on private.push_outbox from public, anon, authenticated;
 -- -----------------------------------------------------------------------------
 create function private.kick_push() returns void
 language plpgsql security definer set search_path = '' as $$
-declare url text;
+declare url text; secret text;
 begin
   if to_regnamespace('net') is null or to_regclass('vault.decrypted_secrets') is null then
     return;                                            -- local tests / not configured yet
   end if;
   execute 'select decrypted_secret from vault.decrypted_secrets where name = $1 limit 1'
     into url using 'push_function_url';
-  if url is null then return; end if;
+  execute 'select decrypted_secret from vault.decrypted_secrets where name = $1 limit 1'
+    into secret using 'push_kick_secret';
+  if url is null or secret is null then return; end if;
   execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 10000)'
-    using url, '{}'::jsonb, '{"Content-Type": "application/json"}'::jsonb;
+    using url, '{}'::jsonb, jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', secret);
 end $$;
 revoke all on function private.kick_push() from public, anon, authenticated;
 

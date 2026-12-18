@@ -21,9 +21,9 @@ end $$;
 
 -- Fake pg_net + Vault: record the HTTP calls instead of sending them.
 create schema net;
-create table net.calls (id serial, url text, body jsonb);
+create table net.calls (id serial, url text, body jsonb, headers jsonb);
 create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint
-language sql as $$ insert into net.calls (url, body) values (url, body) returning id $$;
+language sql as $$ insert into net.calls (url, body, headers) values (url, body, headers) returning id $$;
 create schema vault;
 create table vault.decrypted_secrets (name text, decrypted_secret text);
 
@@ -60,6 +60,9 @@ reset role;
 
 -- ---------------- Kick: one HTTP call per statement once configured ----------------
 insert into vault.decrypted_secrets values ('push_function_url', 'https://example.supabase.co/functions/v1/send-push');
+select private.kick_push();
+select pg_temp.ok((select count(*) from net.calls) = 0, 'URL without the shared secret: still no call');
+insert into vault.decrypted_secrets values ('push_kick_secret', 's3cret');
 select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
 select request_intercessors('aaaaaaaa-0000-0000-0000-000000000002', 'Second');
 reset role;
@@ -68,6 +71,8 @@ select pg_temp.ok((select count(*) from pings where request_id = 'aaaaaaaa-0000-
   'a whole batch makes a single call to the Edge Function');
 select pg_temp.ok((select url from net.calls limit 1) = 'https://example.supabase.co/functions/v1/send-push',
   'call goes to the URL stored in Vault');
+select pg_temp.ok((select headers->>'x-push-secret' from net.calls limit 1) = 's3cret',
+  'call carries the shared secret from Vault');
 
 -- ---------------- Claim ----------------
 select pg_temp.as_service();

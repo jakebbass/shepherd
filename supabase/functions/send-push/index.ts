@@ -1,9 +1,11 @@
 // send-push: drains the push outbox (private.push_outbox) through the Expo push service.
 //
 // Called by the database right after a ping or request update commits (pg_net),
-// and every 20 seconds by pg_cron while anything is still waiting. It takes no
-// input and only sends what the database queued, so it runs without JWT
-// verification: deploy with `supabase functions deploy send-push --no-verify-jwt`.
+// and every 20 seconds by pg_cron while anything is still waiting. The database
+// sends the shared secret from Vault (`push_kick_secret`) in `x-push-secret`;
+// the function compares it to its own PUSH_KICK_SECRET and refuses anything
+// else. Deploy with `supabase functions deploy send-push --no-verify-jwt`
+// (the secret replaces JWT checks, since pg_net has no user JWT).
 //
 // Push text never includes the request itself. Lock screens are visible to
 // anyone nearby, so the summary is shown only inside the app.
@@ -155,8 +157,25 @@ async function drainOnce(): Promise<number> {
   return rows.length;
 }
 
+const KICK_SECRET = Deno.env.get('PUSH_KICK_SECRET') ?? '';
+
+/** Constant-time comparison so the secret can't be guessed byte by byte from timing. */
+function sameSecret(given: string | null) {
+  if (!given || !KICK_SECRET) return false;
+  const a = new TextEncoder().encode(given);
+  const b = new TextEncoder().encode(KICK_SECRET);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+  if (!KICK_SECRET) {
+    console.error('[send-push] PUSH_KICK_SECRET is not set');
+    return Response.json({ error: 'not configured' }, { status: 500 });
+  }
+  if (!sameSecret(req.headers.get('x-push-secret'))) return new Response('Unauthorized', { status: 401 });
   let total = 0;
   try {
     for (let round = 0; round < MAX_ROUNDS; round++) {
