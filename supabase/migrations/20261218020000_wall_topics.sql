@@ -88,7 +88,7 @@ language sql stable security definer set search_path = '' as $$
     and (p_category is null or w.category = p_category)
     and (p_topic is null or w.struggle_slug = p_topic)
     and (p_before is null or w.published_at < p_before)
-    and not public.is_blocked_between(auth.uid(), w.author_id)
+    and not private.is_blocked_between(auth.uid(), w.author_id)
     and not exists (select 1 from public.post_hides h where h.user_id = auth.uid() and h.post_id = w.id)
   order by w.published_at desc
   limit least(greatest(p_limit, 1), 50)

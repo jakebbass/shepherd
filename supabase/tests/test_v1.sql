@@ -1,4 +1,4 @@
--- Behaviour tests for the V1 schema. Run after the stub + migration.
+-- Behaviour tests for the V1 schema. Run after the stub + all migrations, in order.
 \set ON_ERROR_STOP 1
 \set QUIET 1
 \pset tuples_only on
@@ -30,7 +30,7 @@ values (50,4,6,7,'Philippians 4:6-7','In nothing be anxious...', array_fill(0.1:
        (19,23,1,1,'Psalm 23:1','Yahweh is my shepherd...', array_fill(0.2::real, array[1536])::extensions.vector, false);
 insert into passage_struggles values (1,'anxiety');
 
--- Sword Edge Function (service role) writes the request
+-- Refuge Edge Function (service role) writes the request
 insert into prayer_requests (id, requester_id, input_mode, burden_text, struggle_slug, prayer_text, share_summary)
 values ('aaaaaaaa-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','text',
         'My name is Sarah and I live on Elm St, I am so anxious', 'anxiety','Father, ...', null),
@@ -268,6 +268,19 @@ delete from auth.users where id in ('00000000-0000-0000-0000-000000000006','0000
 select pg_temp.ok((select author_id is null and author_label = 'A brother or sister in Christ' from wall_posts where id=(select post_id from p8)),
   'kept post survives deletion, unlinked and anonymous');
 select pg_temp.ok(not exists (select 1 from wall_posts where id=(select post_id from p9)), 'default deletion removes posts');
+
+-- Refuge (renamed from Sword, 2026-12-18): quota, grants, storage
+select pg_temp.ok(refuge_quota_ok('00000000-0000-0000-0000-000000000001'), 'refuge quota ok under the daily cap');
+update app_settings set refuge_uses_per_day = 2;
+select pg_temp.ok(not refuge_quota_ok('00000000-0000-0000-0000-000000000001'), 'refuge quota reached at refuge_uses_per_day');
+update app_settings set refuge_uses_per_day = 20;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000001');
+select pg_temp.fails($$select refuge_quota_ok('00000000-0000-0000-0000-000000000001')$$, 'permission denied', 'members cannot call refuge_quota_ok');
+reset role;
+select pg_temp.ok(exists (select 1 from storage.buckets where id = 'refuge-audio' and not public), 'private refuge-audio bucket exists');
+select pg_temp.ok((select count(*) from pg_policies where policyname like 'refuge_audio_%') = 3
+  and not exists (select 1 from pg_policies where policyname like 'sword_%'), 'audio policies renamed');
+select pg_temp.ok(to_regprocedure('public.sword_quota_ok(uuid)') is null, 'old sword_quota_ok is gone');
 
 -- anon has nothing
 set role anon;
