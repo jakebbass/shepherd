@@ -2,6 +2,7 @@
 
 - `migrations/20261212000000_v1_schema.sql`: the V1 schema migration (apply with `supabase db push` or the Supabase migration tools).
 - `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, the migration, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 68 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 68 pass as of 2026-12-12.
+- `migrations/20261218010000_wall_topics.sql` + `tests/test_wall_topics.sql` (14 checks, run on a fresh DB after the stub and all migrations): topics on Wall posts, see below.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
@@ -29,6 +30,8 @@ profiles, push_tokens (Expo), app_settings (all tunables), bible_verses, struggl
 - **Caps**: 20 Sword uses/day (`sword_quota_ok()`), 3 intercessor requests/day.
 - **Retention**: removed posts, closed reports and moderation log kept 12 months; author-deleted posts purged after 30 days (daily cron).
 - `enforce_subscription` flag (off for the founding cohort) gates pinging on trial/RevenueCat entitlement.
+
+- **Wall topics**: each post can carry one optional topic (`wall_posts.struggle_slug`), picked from `struggles` rows with `on_wall = true`, shown by their `wall_label` ("Overcoming Lust", "Learning to Forgive", ...) in `sort_order`. Same list Refuge tags requests with. App calls `get_wall_topics()` for the picker and chips, `get_wall_feed(p_topic => ...)` to filter, `set_my_wall_post_topic()` to fix a topic; `create_wall_post(..., p_topic)` refuses topics not on the Wall (`wall_unknown_topic`). Add or rename topics by editing `struggles` rows.
 
 ## Edge Functions this assumes
 - `sword`: audio → transcription → crisis check → embed → `match_scriptures()` → Claude Haiku 5.5 → insert `prayer_requests` + `prayer_request_scriptures`, then delete the audio.
