@@ -34,19 +34,19 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={{ title: 'The Wall', tabBarIcon: icon('reader-outline') }} />
       <Tabs.Screen
-        name="sword"
+        name="refuge"
         options={{
-          title: 'Sword',
-          tabBarAccessibilityLabel: 'The Sword: get Scripture and prayer now',
+          title: 'Refuge',
+          tabBarAccessibilityLabel: 'Refuge: get Scripture and prayer now',
           tabBarButton: ({ onPress, accessibilityState }) => (
-            <View style={styles.swordWrap}>
+            <View style={styles.refugeWrap}>
               <Pressable
                 onPress={onPress}
                 accessibilityRole="button"
-                accessibilityLabel="The Sword: get Scripture and prayer now"
+                accessibilityLabel="Refuge: get Scripture and prayer now"
                 accessibilityState={accessibilityState}
-                style={({ pressed }) => [styles.sword, pressed && { opacity: 0.85 }]}>
-                <Ionicons name="flash" size={28} color={colors.accentText} />
+                style={({ pressed }) => [styles.refuge, pressed && { opacity: 0.85 }]}>
+                <Ionicons name="shield" size={28} color={colors.accentText} />
               </Pressable>
             </View>
           ),
@@ -59,8 +59,8 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  swordWrap: { flex: 1, alignItems: 'center' },
-  sword: {
+  refugeWrap: { flex: 1, alignItems: 'center' },
+  refuge: {
     marginTop: -18,
     width: 60,
     height: 60,

@@ -10,7 +10,7 @@ import { useSession } from '@/providers/session';
 
 /**
  * Separate, opt-in consent for consumer health data (WA My Health My Data
- * Act, NV SB 370). Shown during onboarding and again before first Sword use.
+ * Act, NV SB 370). Shown during onboarding and again before first Refuge use.
  * Declining never blocks the rest of the app.
  */
 export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => void }) {
@@ -49,7 +49,7 @@ export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => voi
           <Button label={healthConsent.decline} variant="ghost" onPress={decline} loading={saving === 'decline'} disabled={!!saving} />
         </>
       }>
-      <Small muted>THE SWORD</Small>
+      <Small muted>REFUGE</Small>
       <Title>{healthConsent.title}</Title>
       <Body muted>{healthConsent.intro}</Body>
       <Card>

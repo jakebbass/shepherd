@@ -22,7 +22,7 @@ export const guidelinesSummary = [
 export const healthConsent = {
   title: 'Your burdens are sacred',
   intro:
-    'When you use the Sword, you may share things about your health: worry, grief, sleep, a diagnosis, or thoughts of harming yourself. The laws of Washington, Nevada and other states call this consumer health data, and we only collect it with your clear permission.',
+    'When you use Refuge, you may share things about your health: worry, grief, sleep, a diagnosis, or thoughts of harming yourself. The laws of Washington, Nevada and other states call this consumer health data, and we only collect it with your clear permission.',
   points: [
     {
       heading: 'What we collect',
@@ -38,7 +38,7 @@ export const healthConsent = {
     },
     {
       heading: 'Your choices',
-      body: 'Voice recordings are deleted after they are turned into text. You can withdraw this permission any time in Settings, and you can delete your account and its data. Saying no only turns off the Sword; the Wall and Prayer Room still work.',
+      body: 'Voice recordings are deleted after they are turned into text. You can withdraw this permission any time in Settings, and you can delete your account and its data. Saying no only turns off Refuge; the Wall and Prayer Room still work.',
     },
   ],
   agree: 'I agree',

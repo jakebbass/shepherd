@@ -18,7 +18,7 @@ export default function SettingsScreen() {
     if (next) return router.push('/health-consent');
     Alert.alert(
       'Withdraw permission?',
-      'The Sword will stop collecting anything you share. Your past prayers stay in your account until you delete them or your account.',
+      'Refuge will stop collecting anything you share. Your past prayers stay in your account until you delete them or your account.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -51,13 +51,13 @@ export default function SettingsScreen() {
         <Heading style={{ fontSize: 17 }}>Privacy</Heading>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Body>Health data for the Sword</Body>
+            <Body>Health data for Refuge</Body>
             <Small muted>
-              {hasHealthConsent ? 'You have given permission. You can withdraw it at any time.' : 'Off. The Sword asks before collecting anything.'}
+              {hasHealthConsent ? 'You have given permission. You can withdraw it at any time.' : 'Off. Refuge asks before collecting anything.'}
             </Small>
           </View>
           <Switch
-            accessibilityLabel="Health data permission for the Sword"
+            accessibilityLabel="Health data permission for Refuge"
             value={hasHealthConsent}
             disabled={busy}
             onValueChange={toggleHealthConsent}

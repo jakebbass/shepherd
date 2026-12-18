@@ -1,20 +1,20 @@
 -- =============================================================================
--- Shepherd: separate consent for consumer health data (the Sword)
+-- Shepherd: separate consent for consumer health data (Refuge, formerly "the Sword")
 --
--- What a member tells the Sword (anxiety, grief, a diagnosis, a crisis) can be
+-- What a member tells Refuge (anxiety, grief, a diagnosis, a crisis) can be
 -- "consumer health data" under Washington's My Health My Data Act and Nevada
 -- SB 370. Both require consent that is separate from the terms of service,
 -- and both let the member withdraw it. This migration keeps an append-only
--- record of each consent and withdrawal, and gives the Sword Edge Function one
+-- record of each consent and withdrawal, and gives the Refuge Edge Function one
 -- check to call before it collects anything.
 --
--- GUESS: withdrawing stops new Sword use only. Past Sword history is removed
--- through account deletion (or a later "delete my Sword history" action),
+-- GUESS: withdrawing stops new Refuge use only. Past Refuge history is removed
+-- through account deletion (or a later "delete my Refuge history" action),
 -- not automatically on withdrawal.
 -- =============================================================================
 
 -- Bump this when the consent wording changes materially; members then see the
--- consent screen again before their next Sword use.
+-- consent screen again before their next Refuge use.
 alter table public.app_settings
   add column health_consent_version int not null default 1;
 
@@ -77,7 +77,7 @@ begin
 end $$;
 
 -- True when the member has an active consent at the current version.
--- The `sword` Edge Function must call this (for the requester) before it
+-- The `refuge` Edge Function must call this (for the requester) before it
 -- stores audio, transcribes, or sends anything to the model.
 create function public.has_health_consent(p_user_id uuid default auth.uid())
 returns boolean
