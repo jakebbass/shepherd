@@ -32,6 +32,7 @@ import {
   type WallPost,
   type WallQuota,
 } from '@/lib/wall';
+import { useMembership } from '@/providers/membership';
 import { useSession } from '@/providers/session';
 
 type CategoryFilter = WallCategory | 'all';
@@ -41,6 +42,7 @@ const ALL_TOPICS = '__all';
 // filter (Jake, 2026-12-18), Amen only, 2 posts per rolling 24 hours.
 export default function WallScreen() {
   const { session } = useSession();
+  const { requireAccess } = useMembership();
   const userId = session?.user.id;
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [topic, setTopic] = useState<string>(ALL_TOPICS);
@@ -152,6 +154,7 @@ export default function WallScreen() {
   const remove = (postId: string) => setPosts((prev) => prev.filter((p) => p.id !== postId));
 
   const startPost = () => {
+    if (!requireAccess()) return;
     if (quota && (quota.posts_left <= 0 || quota.paused_until)) {
       setShowLimit(true);
       return;

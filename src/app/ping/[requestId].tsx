@@ -12,6 +12,7 @@ import {
   useMyRequest,
   type MyRequest,
 } from '@/lib/pings';
+import { openMembership, useMembership } from '@/providers/membership';
 
 // V1 spec, Screen 4: the requester's real-time ping tracker. Opened from the
 // Refuge delivery screen ("Ping Intercessors") with the new request's id, and
@@ -67,16 +68,23 @@ function ReviewAndSend({ request, onSent, onCancel }: { request: MyRequest; onSe
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
   const trimmed = summary.trim();
+  const { requireAccess, refresh: refreshMembership } = useMembership();
 
   async function send() {
+    if (!requireAccess()) return;
     setSending(true);
     setError(undefined);
     try {
       await requestIntercessors(request.id, trimmed);
       onSent(); // reload flips this screen to the tracker
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      const message = e instanceof Error ? e.message : 'Something went wrong. Please try again.';
+      setError(message);
       setSending(false);
+      if (message.includes('membership')) {
+        refreshMembership();
+        openMembership();
+      }
     }
   }
 

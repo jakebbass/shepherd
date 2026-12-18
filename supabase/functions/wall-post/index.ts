@@ -144,6 +144,9 @@ async function checkRights(userId: string): Promise<Response | null> {
   if (error) throw error;
   if (!p) return fail(403, 'no_profile', 'Please finish setting up your account.');
   if (p.status === 'banned') return fail(403, 'account_banned', 'This account can no longer post on The Wall.');
+  const member = await admin.rpc('has_membership', { p_user: userId });
+  if (member.error) throw member.error;
+  if (member.data !== true) return membershipRequired();
   if (p.posting_paused_until && Date.parse(p.posting_paused_until) > Date.now()) {
     return paused(p.posting_paused_until);
   }
@@ -163,6 +166,9 @@ async function checkRights(userId: string): Promise<Response | null> {
   }
   return null;
 }
+
+const membershipRequired = () =>
+  fail(402, 'subscription_required', 'Posting on The Wall is part of Shepherd membership.');
 
 const paused = (until: string) =>
   fail(403, 'posting_paused', 'Your posting is paused for now. You can still read, Amen and use Refuge.', { until });
@@ -186,6 +192,7 @@ function mapDbError(error: { message: string; details?: string; hint?: string })
     return fail(429, 'wall_post_limit', limitMessage(error.hint ?? null), { next_post_at: error.hint ?? null });
   }
   if (m.includes('posting_paused')) return paused(error.hint ?? '');
+  if (m.includes('subscription_required')) return membershipRequired();
   if (m.includes('account_not_active')) return fail(403, 'account_banned', 'This account can no longer post on The Wall.');
   if (m.includes('guidelines_required')) {
     return fail(403, 'guidelines_required', 'Please read and agree to the Community Guidelines first.');

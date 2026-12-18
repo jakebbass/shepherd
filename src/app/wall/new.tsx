@@ -18,6 +18,7 @@ import {
   type WallCategory,
   WallPostError,
 } from '@/lib/wall';
+import { openMembership, useMembership } from '@/providers/membership';
 import { useSession } from '@/providers/session';
 
 const MAX_WORDS = 300;
@@ -29,6 +30,7 @@ const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 export default function NewPostScreen() {
   const { sourceRequestId } = useLocalSearchParams<{ sourceRequestId?: string }>();
   const { profile } = useSession();
+  const { refresh: refreshMembership } = useMembership();
   const [category, setCategory] = useState<WallCategory>('testimony');
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topic, setTopic] = useState<string | null>(null);
@@ -68,7 +70,11 @@ export default function NewPostScreen() {
       else setResult(r);
     } catch (e) {
       const err = e instanceof WallPostError ? e : new WallPostError('server_error', 'Something went wrong. Please try again.');
-      if (err.code === 'wall_post_limit' && err.extra.next_post_at) {
+      if (err.code === 'subscription_required') {
+        setError(err.message);
+        refreshMembership();
+        openMembership();
+      } else if (err.code === 'wall_post_limit' && err.extra.next_post_at) {
         setError(
           `To keep The Wall calm and intentional, members can post up to 2 times daily. You can post again ${untilLabel(err.extra.next_post_at)}.`,
         );

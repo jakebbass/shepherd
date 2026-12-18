@@ -153,6 +153,74 @@ The `wall-post` function (pre-post check) is already deployed and uses the same 
    `npx supabase functions deploy delete-account --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv`.
 3. Add the Apple key secrets from step 4 once your Apple Developer account is approved.
 
+## 7d. Membership with RevenueCat (1-month free trial, then $7/month or $40/year)
+
+Names the code expects (use these exactly, or tell Claude what you used instead):
+
+| Thing | Identifier |
+|---|---|
+| RevenueCat entitlement | `member` |
+| RevenueCat offering | `default` (marked Current), with the **Monthly** and **Annual** package types |
+| Monthly product (App Store and Google Play) | `shepherd_monthly` |
+| Yearly product (App Store and Google Play) | `shepherd_annual` |
+
+The free month is the store's **introductory offer** (free trial) on both products, so Apple and Google allow
+one free month per Apple ID / Google account. Reading the Wall and praying for others in the Prayer Room stay
+free (decided 2026-12-18); Refuge, asking for prayer and posting on the Wall need a membership.
+Nobody is asked to pay until you turn on `enforce_subscription` (step 10), so the founding cohort stays free.
+
+**Now (no Apple account needed):**
+
+1. RevenueCat > your project > **Product catalog > Entitlements > + New**: identifier `member`, description
+   "Shepherd Membership".
+2. **Product catalog > Offerings > + New**: identifier `default`, description "Standard". Add two packages:
+   type **Monthly** and type **Annual**. Leave them without products for now. Make sure `default` is marked
+   **Current**.
+3. **API keys > + New secret API key**, name "Supabase". If it asks for a version, pick **V1**. Copy the
+   `sk_...` key. In Supabase > **Edge Functions > Secrets**, add `REVENUECAT_SECRET_API_KEY` with that value.
+   Don't paste this key into chat.
+4. Make up a long random password (a password manager works). In Supabase > **Edge Functions > Secrets**, add
+   `REVENUECAT_WEBHOOK_AUTH` with it.
+5. RevenueCat > **Integrations > Webhooks > + Add new configuration**:
+   - Name: Supabase
+   - Webhook URL: `https://ozoifwyslrtyfucerfkv.supabase.co/functions/v1/revenuecat-webhook`
+   - Authorization header value: the same password from step 4
+   - Environment: both production and sandbox; events: all events, all apps.
+6. **Database** (after this PR is merged): paste `supabase/migrations/20261218090000_membership.sql` into the
+   SQL editor and run it, then deploy the function:
+   `npx supabase functions deploy revenuecat-webhook --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv`,
+   and redeploy `refuge` and `wall-post` the same way they were deployed (they now check membership first).
+   Run the SQL before redeploying those two: they call `has_membership()`, which the SQL adds. Then RevenueCat's webhook page > **Send test event** should show a 200.
+
+**When your Apple Developer account is approved:**
+
+7. App Store Connect > **Business**: accept the **Paid Apps** agreement and fill in banking and tax. Apple
+   won't sell subscriptions without it.
+8. App Store Connect > your app > **Subscriptions**: create a group "Shepherd Membership" with two
+   auto-renewable subscriptions:
+   - `shepherd_monthly`, 1 month, $7.00 (or $6.99 if $7.00 isn't offered)
+   - `shepherd_annual`, 1 year, $40.00 (or $39.99)
+   On each, add an **Introductory Offer**: Free, 1 month, all countries, new subscribers. Add a display name,
+   description and the review screenshot Apple asks for.
+9. RevenueCat > **Apps & providers > + New > App Store**: bundle ID `com.chosebyjesus.shepherd` (or whatever
+   you decided in step 0). Upload the **In-App Purchase key** (.p8) from App Store Connect > Users and Access >
+   Integrations > In-App Purchase, with its Key ID and Issuer ID. Then:
+   - Copy RevenueCat's **Apple Server Notification URL** into App Store Connect > your app > App Information >
+     App Store Server Notifications (Version 2), for both production and sandbox.
+   - **Product catalog > Products > Import** both products, attach both to the `member` entitlement, and put
+     `shepherd_monthly` in the Monthly package and `shepherd_annual` in the Annual package.
+   - Send Claude the app's **public SDK key** (`appl_...`, under API keys). It's public; it goes in `.env`.
+10. Make a new development build (the RevenueCat SDK is native code) and test with a **Sandbox Apple Account**
+    (App Store Connect > Users and Access > Sandbox). To make membership required for everyone, run
+    `update app_settings set enforce_subscription = true;`. Accounts made before the membership migration keep
+    their app-side free month until it ends.
+
+**Android (when you open a Google Play Console account, $25 once):** create the same two subscriptions in
+Play Console (base plans: monthly auto-renewing $7, yearly auto-renewing $40, each with a 1-month free-trial
+offer for new customers), connect Play to RevenueCat with a service account and real-time developer
+notifications (RevenueCat's Google Play setup page walks through it), attach the products like step 9, and
+send Claude the `goog_...` public key.
+
 ## 8. Run it on your phone
 
 Sign-in with Apple/Google and push need a **development build** (Expo Go can't load these native modules):

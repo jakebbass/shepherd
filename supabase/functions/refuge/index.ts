@@ -108,6 +108,7 @@ Deno.serve(async (req) => {
     if (claim.error) {
       if (audioPath) await removeAudio(audioPath);
       if (claim.error.message.includes('refuge_limit')) return limitReached();
+      if (claim.error.message.includes('subscription_required')) return membershipRequired();
       throw claim.error;
     }
     requestId = claim.data as string;
@@ -213,22 +214,28 @@ Deno.serve(async (req) => {
   }
 });
 
+const membershipRequired = () =>
+  fail(402, 'subscription_required', 'Refuge is part of Shepherd membership.');
+
 const limitReached = () =>
   fail(429, 'refuge_limit', "You've reached today's Refuge limit. You can come back tomorrow.");
 
 async function checkGate(userId: string): Promise<Response | null> {
   // The limit is also checked here so a member at the limit is told before
   // anything else; refuge_begin() is what enforces it.
-  const [profile, consent, quota] = await Promise.all([
+  const [profile, consent, quota, member] = await Promise.all([
     admin.from('profiles').select('status').eq('id', userId).maybeSingle(),
     admin.rpc('has_health_consent', { p_user_id: userId }),
     admin.rpc('refuge_quota_ok', { p_user: userId }),
+    admin.rpc('has_membership', { p_user: userId }),
   ]);
   if (profile.error) throw profile.error;
   if (consent.error) throw consent.error;
   if (quota.error) throw quota.error;
+  if (member.error) throw member.error;
   if (!profile.data) return fail(403, 'no_profile', 'Please finish setting up your account.');
   if (profile.data.status === 'banned') return fail(403, 'account_banned', 'This account can no longer use Shepherd.');
+  if (member.data !== true) return membershipRequired();
   if (consent.data !== true) {
     return fail(403, 'health_consent_required', 'Refuge needs your permission to handle health information first.');
   }

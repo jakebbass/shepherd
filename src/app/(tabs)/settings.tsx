@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { MembershipCard } from '@/components/membership-card';
 import { Body, Button, Card, ErrorText, Heading, Screen, Small } from '@/components/ui';
 import { colors, spacing } from '@/constants/theme';
 import { links } from '@/lib/legal';
@@ -95,6 +96,8 @@ export default function SettingsScreen() {
         <Body>{profile?.first_name}{profile?.last_initial ? ` ${profile.last_initial}.` : ''}</Body>
         <Small muted>{session?.user.email ?? 'Signed in'}</Small>
       </Card>
+
+      <MembershipCard />
 
       <Card>
         <Heading style={{ fontSize: 17 }}>Notifications</Heading>
