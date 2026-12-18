@@ -17,7 +17,7 @@ const PATTERNS: { category: CrisisCategory; re: RegExp }[] = [
   // Suicide and self-harm, first person.
   {
     category: 'self_harm',
-    re: /\b(suicid(e|al)|kill(ing)? my ?self|end(ing)? (it all|my (own )?life)|take my (own )?life|tak(e|ing) my life|(want|wanna|going|gonna|ready|plan(ning)?) to die|wish i (was|were) dead|better off (dead|without me)|no (reason|point) (to|in) (live|living|going on)|don'?t want to (live|be alive|be here|wake up)|can'?t (go on|keep going|do this anymore)|hurt(ing)? my ?self|harm(ing)? my ?self|self[- ]?harm|cut(ting)? my ?self|overdos(e|ed|ing)|(took|take|taking|swallow(ed)?) (a bunch of|all (of )?my|too many|the whole bottle of) (pills|meds|medication)|hang(ing)? my ?self|jump(ing)? off (a|the) (bridge|building|roof))\b/i,
+    re: /\b(suicid(e|al)|kill(ing)? my ?self|end(ing)? (it all|everything|my (own )?life)|plan(ning)? to end|have a plan to (die|end)|take my (own )?life|tak(e|ing) my life|(want|wanna|going|gonna|ready|plan(ning)?) to die|wish i (was|were) dead|better off (dead|without me)|no (reason|point) (to|in) (live|living|going on)|don'?t want to (live|be alive|be here|wake up)|can'?t (go on|keep going|do this anymore)|hurt(ing)? my ?self|harm(ing)? my ?self|self[- ]?harm|cut(ting)? my ?self|overdos(e|ed|ing)|(took|take|taking|swallow(ed)?) (a bunch of|all (of )?my|too many|the whole bottle of) (pills|meds|medication)|hang(ing)? my ?self|jump(ing)? off (a|the) (bridge|building|roof))\b/i,
   },
   // Abuse or danger from someone else.
   {

@@ -23,6 +23,7 @@ test('crisis screen flags first-person danger', () => {
     'I keep cutting myself when it gets bad',
     "I'm going to hurt him when he gets home",
     'I think I am having a heart attack',
+    'I have a plan to end everything tonight',
   ]) assert.equal(screenForCrisis(s).crisis, true, s);
 });
 

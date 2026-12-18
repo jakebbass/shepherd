@@ -55,6 +55,19 @@ select pg_temp.as_user(:'U2');
 select pg_temp.ok((select uses_left from my_refuge_quota()) = 4, 'each member sees only their own uses');
 reset role;
 
+-- refuge_begin: claims a use atomically, refuses past the limit, service role only
+delete from prayer_requests where requester_id = :'U2';
+select pg_temp.ok(refuge_begin(:'U2', 'text') is not null, 'refuge_begin claims a use');
+select pg_temp.ok((select count(*) from prayer_requests where requester_id = :'U2' and burden_text = '') = 1,
+  'the claimed use is a placeholder request');
+select refuge_begin(:'U2', 'voice') from generate_series(1, 4);
+select pg_temp.fails($$select refuge_begin('00000000-0000-0000-0000-000000000002', 'text')$$, 'refuge_limit',
+  'refuge_begin refuses the 6th use');
+select pg_temp.as_user(:'U2');
+select pg_temp.fails($$select refuge_begin('00000000-0000-0000-0000-000000000002', 'text')$$, 'permission denied',
+  'members cannot call refuge_begin');
+reset role;
+
 set role anon;
 select pg_temp.fails($$select * from my_refuge_quota()$$, 'permission denied', 'signed-out callers cannot use my_refuge_quota');
 reset role;

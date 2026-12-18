@@ -30,3 +30,28 @@ $$;
 
 revoke execute on function public.my_refuge_quota() from public, anon;
 grant execute on function public.my_refuge_quota() to authenticated;
+
+-- Claims one of today's uses before the `refuge` Edge Function spends anything
+-- on AI. Locks the member's profile row, so parallel submissions are counted
+-- one at a time and can't slip past the limit together. Returns the new
+-- request id; the function fills it in when done, or deletes it on failure so
+-- a failed attempt doesn't use up the day. Service role only.
+create function public.refuge_begin(p_user uuid, p_mode public.input_mode) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare rid uuid;
+begin
+  perform 1 from public.profiles where id = p_user for update;
+  if not found then
+    raise exception 'no_profile' using errcode = 'P0002';
+  end if;
+  if not public.refuge_quota_ok(p_user) then
+    raise exception 'refuge_limit' using errcode = 'P0001';
+  end if;
+  insert into public.prayer_requests (requester_id, input_mode, burden_text)
+  values (p_user, p_mode, '')
+  returning id into rid;
+  return rid;
+end $$;
+
+revoke execute on function public.refuge_begin(uuid, public.input_mode) from public, anon, authenticated;
+grant execute on function public.refuge_begin(uuid, public.input_mode) to service_role;

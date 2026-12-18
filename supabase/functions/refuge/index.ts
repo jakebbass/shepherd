@@ -9,12 +9,14 @@
 // Order matters. Nothing is transcribed, sent to a model or stored until the
 // member has health-data consent and is under the daily limit:
 //   1. who is calling (their access token)
-//   2. not banned, has_health_consent(), refuge_quota_ok()   (5 a day, app_settings)
+//   2. not banned, has_health_consent(), then refuge_begin() claims one of the
+//      day's uses atomically (5 a day, app_settings); released if anything fails
 //   3. voice: download, transcribe (gpt-4o-mini-transcribe), delete the audio
-//   4. crisis check: keyword screen + triage model (also picks the struggle)
+//   4. crisis check: keyword screen + triage model (also picks the struggle);
+//      if the triage model can't be reached, the request is treated as crisis
 //   5. embed the burden, match_scriptures() over the vetted WEB library
 //   6. prayer (Claude Haiku 5.5) checked for length and verbatim quotes
-//   7. store prayer_requests + prayer_request_scriptures, return the result
+//   7. fill in the claimed prayer_requests row + prayer_request_scriptures
 //
 // Secrets: OPENROUTER_API_KEY (required). SUPABASE_URL and
 // SUPABASE_SERVICE_ROLE_KEY are provided by Supabase. Optional model overrides:
@@ -78,13 +80,22 @@ Deno.serve(async (req) => {
   if (!!typed === !!audioPath) return fail(400, 'bad_request', 'Send either text or audio_path.');
   if (audioPath && !audioPath.startsWith(`${user.id}/`)) return fail(403, 'forbidden', 'That recording is not yours.');
 
+  // 2. Allowed to use Refuge right now? Checked before any data is processed.
+  let requestId: string | null = null;
+  let delivered = false;
   try {
-    // 2. Allowed to use Refuge right now? Checked before any data is processed.
     const gate = await checkGate(user.id);
     if (gate) {
       if (audioPath) await removeAudio(audioPath);
       return gate;
     }
+    const claim = await admin.rpc('refuge_begin', { p_user: user.id, p_mode: audioPath ? 'voice' : 'text' });
+    if (claim.error) {
+      if (audioPath) await removeAudio(audioPath);
+      if (claim.error.message.includes('refuge_limit')) return limitReached();
+      throw claim.error;
+    }
+    requestId = claim.data as string;
 
     // 3. Burden text.
     let burden = typed;
@@ -99,7 +110,6 @@ Deno.serve(async (req) => {
     }
     if (burden.length < 3) return fail(400, 'too_short', 'Please share a little more.');
     if (burden.length > MAX_BURDEN_CHARS) burden = burden.slice(0, MAX_BURDEN_CHARS);
-    const inputMode = audioPath ? 'voice' : 'text';
 
     // 4. Crisis check, then struggle.
     const struggles = await loadStruggles();
@@ -112,8 +122,10 @@ Deno.serve(async (req) => {
       crisis = crisis || t.crisis === true;
       struggle = struggles.some((s) => s.slug === t.struggle) ? t.struggle : null;
     } catch (e) {
-      // The keyword screen still applies; don't block the member on this call.
-      console.error('[refuge] triage', e);
+      // Fail safe: the keyword screen can miss crisis wording it doesn't know,
+      // so without the model's check we show 911/988 and don't allow pinging.
+      console.error('[refuge] triage failed, treating as crisis', e);
+      crisis = true;
     }
 
     // 5. Scripture from the vetted WEB library.
@@ -125,12 +137,10 @@ Deno.serve(async (req) => {
     // 6. Prayer.
     const { prayer, summary, model } = await writePrayer(burden, passages, crisis);
 
-    // 7. Store and return.
+    // 7. Fill in the claimed request and return.
     const { data: row, error } = await admin
       .from('prayer_requests')
-      .insert({
-        requester_id: user.id,
-        input_mode: inputMode,
+      .update({
         burden_text: burden,
         crisis_flag: crisis,
         struggle_slug: struggle,
@@ -139,8 +149,8 @@ Deno.serve(async (req) => {
         // AI draft only. The member reviews and approves it before any ping
         // (request_intercessors sets summary_approved_at). Never for crisis.
         share_summary: crisis ? null : summary,
-        status: 'delivered',
       })
+      .eq('id', requestId)
       .select('id, created_at')
       .single();
     if (error) throw error;
@@ -149,6 +159,7 @@ Deno.serve(async (req) => {
       passages.map((p, i) => ({ request_id: row.id, passage_id: p.id, rank: i + 1, similarity: p.similarity })),
     );
     if (sErr) throw sErr;
+    delivered = true;
 
     return json(200, {
       request_id: row.id,
@@ -166,10 +177,21 @@ Deno.serve(async (req) => {
       return fail(503, 'not_configured', 'Refuge is not set up yet. Please try again later.');
     }
     return fail(500, 'server_error', 'Something went wrong. Please try again.');
+  } finally {
+    // A failed attempt doesn't use up one of the member's daily uses.
+    if (requestId && !delivered) {
+      const { error } = await admin.from('prayer_requests').delete().eq('id', requestId);
+      if (error) console.error('[refuge] could not release claimed use', requestId, error.message);
+    }
   }
 });
 
+const limitReached = () =>
+  fail(429, 'refuge_limit', "You've reached today's Refuge limit. You can come back tomorrow.");
+
 async function checkGate(userId: string): Promise<Response | null> {
+  // The limit is also checked here so a member at the limit is told before
+  // anything else; refuge_begin() is what enforces it.
   const [profile, consent, quota] = await Promise.all([
     admin.from('profiles').select('status').eq('id', userId).maybeSingle(),
     admin.rpc('has_health_consent', { p_user_id: userId }),
@@ -183,9 +205,7 @@ async function checkGate(userId: string): Promise<Response | null> {
   if (consent.data !== true) {
     return fail(403, 'health_consent_required', 'Refuge needs your permission to handle health information first.');
   }
-  if (quota.data !== true) {
-    return fail(429, 'refuge_limit', "You've reached today's Refuge limit. You can come back tomorrow.");
-  }
+  if (quota.data !== true) return limitReached();
   return null;
 }
 
