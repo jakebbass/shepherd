@@ -7,6 +7,7 @@
 - `migrations/20261218020000_health_consent_private_settings.sql`: re-points the three consent functions at `private.settings()`, because the private-helpers migration drops `public.settings()`. Apply right after `20261218010000_private_helpers.sql`, never before it.
 - Live project migration history: the V1 schema was applied without a history row, so before using `supabase db push` run `supabase migration repair --status applied 20261212000000` once.
 - `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, each migration in order, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 74 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion, Refuge quota and storage). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 74 pass as of 2026-12-18. `tests/test_health_consent.sql` (stub, every migration in order, then this file on a fresh database): 15 consent checks.
+- `migrations/20261218030000_wall_topics.sql` + `tests/test_wall_topics.sql` (14 checks, run on a fresh DB after the stub and every migration in order): topics on Wall posts, see below. Apply after `20261218020000_health_consent_private_settings.sql`.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
@@ -34,6 +35,8 @@ profiles, push_tokens (Expo), health_data_consents, app_settings (all tunables),
 - **Caps**: 20 Refuge uses/day (`refuge_quota_ok()`), 3 intercessor requests/day.
 - **Retention**: removed posts, closed reports and moderation log kept 12 months; author-deleted posts purged after 30 days (daily cron).
 - `enforce_subscription` flag (off for the founding cohort) gates pinging on trial/RevenueCat entitlement.
+
+- **Wall topics**: each post can carry one optional topic (`wall_posts.struggle_slug`), picked from `struggles` rows with `on_wall = true`, shown by their `wall_label` ("Overcoming Lust", "Learning to Forgive", ...) in `sort_order`. Same list Refuge tags requests with. App calls `get_wall_topics()` for the picker and chips, `get_wall_feed(p_topic => ...)` to filter, `set_my_wall_post_topic()` to fix a topic; `create_wall_post(..., p_topic)` refuses topics not on the Wall (`wall_unknown_topic`). Add or rename topics by editing `struggles` rows.
 
 ## Edge Functions this assumes
 - `refuge`: audio → transcription → crisis check → embed → `match_scriptures()` → Claude Haiku 5.5 → insert `prayer_requests` + `prayer_request_scriptures`, then delete the audio.

@@ -24,7 +24,7 @@ update profiles set is_available_to_pray = true, first_name = 'User'||right(id::
   where id <> '00000000-0000-0000-0000-000000000001' and id <> '00000000-0000-0000-0000-000000000008';
 update profiles set first_name='Sarah', last_initial='m' where id='00000000-0000-0000-0000-000000000001';
 update profiles set guidelines_version = 1, guidelines_accepted_at = now();
-insert into struggles values ('anxiety','Anxiety');
+insert into struggles (slug, label) values ('anxiety','Anxiety') on conflict do nothing;
 insert into scripture_passages (book_order, chapter, verse_start, verse_end, reference, content, embedding, is_active)
 values (50,4,6,7,'Philippians 4:6-7','In nothing be anxious...', array_fill(0.1::real, array[1536])::extensions.vector, true),
        (19,23,1,1,'Psalm 23:1','Yahweh is my shepherd...', array_fill(0.2::real, array[1536])::extensions.vector, false);
