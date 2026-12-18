@@ -48,7 +48,7 @@ export default function DeliveryScreen() {
       <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
         <Ionicons name="close" size={28} color={colors.text} />
       </Pressable>
-      {delivery ? (
+      {delivery && !delivery.crisis_flag ? (
         <Pressable
           onPress={save}
           disabled={saved || saving}
@@ -78,7 +78,18 @@ export default function DeliveryScreen() {
     );
   }
 
-  const canPing = !delivery.crisis_flag && delivery.status === 'delivered';
+  // Decided by Jake 2026-12-18: a crisis-flagged burden gets 911/988 only, no
+  // Scripture or prayer, and is never sent to intercessors.
+  if (delivery.crisis_flag) {
+    return (
+      <Screen>
+        {header}
+        <CrisisCard />
+      </Screen>
+    );
+  }
+
+  const canPing = delivery.status === 'delivered';
 
   return (
     <Screen
@@ -90,7 +101,7 @@ export default function DeliveryScreen() {
               onPress={() => router.push(`/ping/${delivery.id}` as Href)}
             />
           ) : null}
-          {delivery.status !== 'delivered' && !delivery.crisis_flag ? (
+          {delivery.status !== 'delivered' ? (
             <Button label="See who is praying" variant="secondary" onPress={() => router.push(`/ping/${delivery.id}` as Href)} />
           ) : null}
           <Button
@@ -104,8 +115,6 @@ export default function DeliveryScreen() {
         </>
       }>
       {header}
-
-      {delivery.crisis_flag ? <CrisisCard /> : null}
 
       <Heading>Scripture</Heading>
       {delivery.scriptures.map((s) => (
@@ -136,8 +145,6 @@ export default function DeliveryScreen() {
   );
 }
 
-// Decided 2026-12-12: a crisis-flagged request gets 911/988 and is never sent
-// to intercessors. Shown first, above the Scripture and prayer.
 function CrisisCard() {
   return (
     <Card style={styles.crisis}>

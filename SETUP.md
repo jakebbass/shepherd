@@ -111,12 +111,12 @@ embeddings (`openai/text-embedding-3-small`) and the prayer (`anthropic/claude-h
    npx supabase functions deploy refuge --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv
    ```
    `--no-verify-jwt` is intentional: the function checks the member's sign-in itself (works with Supabase's
-   new signing keys), then health-data consent and the 5-a-day limit, before it touches anything.
-4. **Load the Scripture library** (the live library starts empty, and Refuge can't answer without it). Add
-   `SUPABASE_SERVICE_ROLE_KEY` (Project Settings > API Keys > secret key) and `OPENROUTER_API_KEY` to
-   `.env.local`, then run `npm run seed:scripture`. It loads 95 WEB passages tagged by struggle from
-   `supabase/seed/refuge_passages.json`. Re-run it after editing that list. To retire a passage without
-   deleting it: `update scripture_passages set is_active = false where reference = '...';`
+   new signing keys), then health-data consent and the 5-a-day limit, before it touches anything. The one
+   call that needs no sign-in, `{"warm": true}`, only embeds library passages that lack an embedding.
+4. **Scripture library.** Paste `supabase/migrations/20261218060000_refuge_scripture_library.sql` into the
+   SQL editor (95 WEB passages, approved 2026-12-18). Embeddings come from the function itself: it fills in
+   any active passage without one, on the first Refuge request or when sent `{"warm": true}`. To retire a
+   passage: `update scripture_passages set is_active = false where reference = '...';`
 5. **Switch the prayer model** for the side-by-side test: add the secret `REFUGE_PRAYER_MODEL`
    (for example `openai/gpt-6-luna`). Each saved request records the model in `prayer_requests.model`.
 

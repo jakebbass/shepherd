@@ -60,6 +60,16 @@ export async function embed(input: string): Promise<number[]> {
   return v;
 }
 
+export async function embedMany(input: string[]): Promise<number[][]> {
+  const out = await post('embedding', '/embeddings', { model: models.embed, input, dimensions: 1536, provider }, 60_000);
+  const data = [...(out.data ?? [])].sort((a: { index: number }, b: { index: number }) => a.index - b.index);
+  const vectors = data.map((d: { embedding: number[] }) => d.embedding);
+  if (vectors.length !== input.length || vectors.some((v: number[]) => !Array.isArray(v) || v.length !== 1536)) {
+    throw new OpenRouterError('embedding', 200, 'unexpected embedding shape');
+  }
+  return vectors;
+}
+
 /** Chat completion that must answer with a JSON object. */
 export async function chatJson<T>(
   step: string,

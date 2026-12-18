@@ -13,7 +13,9 @@
 //      day's uses atomically (5 a day, app_settings); released if anything fails
 //   3. voice: download, transcribe (gpt-4o-mini-transcribe), delete the audio
 //   4. crisis check: keyword screen + triage model (also picks the struggle);
-//      if the triage model can't be reached, the request is treated as crisis
+//      if the triage model can't be reached, the request is treated as crisis.
+//      Decided by Jake 2026-12-18: a crisis gets 911/988 only, so it stops
+//      here (no Scripture, no prayer, never pinged)
 //   5. embed the burden, match_scriptures() over the vetted WEB library
 //   6. prayer (Claude Haiku 5.5) checked for length and verbatim quotes
 //   7. fill in the claimed prayer_requests row + prayer_request_scriptures
@@ -21,12 +23,16 @@
 // Secrets: OPENROUTER_API_KEY (required). SUPABASE_URL and
 // SUPABASE_SERVICE_ROLE_KEY are provided by Supabase. Optional model overrides:
 // REFUGE_PRAYER_MODEL, REFUGE_TRIAGE_MODEL, REFUGE_TRANSCRIBE_MODEL, REFUGE_EMBED_MODEL.
+//
+// POST { "warm": true } (no sign-in needed) embeds any active Scripture
+// passage that has no embedding yet, e.g. right after new passages are added
+// by SQL. A no-op once the library is complete.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 
 import { screenForCrisis } from './crisis.ts';
-import { chatJson, embed, models, OpenRouterError, transcribe } from './openrouter.ts';
+import { chatJson, embed, embedMany, models, OpenRouterError, transcribe } from './openrouter.ts';
 import {
   checkPrayer,
   cleanSummary,
@@ -63,18 +69,27 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return fail(405, 'method_not_allowed', 'Use POST.');
 
-  // 1. Who is calling.
-  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-  const { data: auth } = token ? await admin.auth.getUser(token) : { data: { user: null } };
-  const user = auth.user;
-  if (!user) return fail(401, 'unauthorized', 'Please sign in again.');
-
-  let body: { text?: unknown; audio_path?: unknown };
+  let body: { text?: unknown; audio_path?: unknown; warm?: unknown };
   try {
     body = await req.json();
   } catch {
     return fail(400, 'bad_request', 'Body must be JSON.');
   }
+
+  if (body.warm === true) {
+    try {
+      return json(200, { embedded: await embedMissingPassages() });
+    } catch (e) {
+      console.error('[refuge] warm', e);
+      return fail(500, 'server_error', String((e as Error).message ?? e).slice(0, 300));
+    }
+  }
+
+  // 1. Who is calling.
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: auth } = token ? await admin.auth.getUser(token) : { data: { user: null } };
+  const user = auth.user;
+  if (!user) return fail(401, 'unauthorized', 'Please sign in again.');
   const typed = typeof body.text === 'string' ? body.text.trim() : '';
   const audioPath = typeof body.audio_path === 'string' ? body.audio_path : '';
   if (!!typed === !!audioPath) return fail(400, 'bad_request', 'Send either text or audio_path.');
@@ -116,39 +131,51 @@ Deno.serve(async (req) => {
     const screen = screenForCrisis(burden);
     let crisis = screen.crisis;
     let struggle: string | null = null;
-    try {
-      const t = await chatJson<{ crisis: boolean; struggle: string | null }>(
-        'triage', models.triage, triageMessages(burden, struggles), triageSchema, 60);
-      crisis = crisis || t.crisis === true;
-      struggle = struggles.some((s) => s.slug === t.struggle) ? t.struggle : null;
-    } catch (e) {
+    const triage = await runTriage(burden, struggles);
+    if (triage) {
+      crisis = crisis || triage.crisis === true;
+      struggle = struggles.some((s) => s.slug === triage.struggle) ? triage.struggle : null;
+    } else {
       // Fail safe: the keyword screen can miss crisis wording it doesn't know,
-      // so without the model's check we show 911/988 and don't allow pinging.
-      console.error('[refuge] triage failed, treating as crisis', e);
+      // so without the model's check we show 911/988.
       crisis = true;
     }
 
+    if (crisis) {
+      // 911/988 only: no Scripture, no prayer, nothing for intercessors.
+      const { error } = await admin
+        .from('prayer_requests')
+        .update({ burden_text: burden, crisis_flag: true, struggle_slug: struggle })
+        .eq('id', requestId);
+      if (error) throw error;
+      delivered = true;
+      return json(200, { request_id: requestId, crisis: true, struggle, scriptures: [], prayer: null, share_summary: null });
+    }
+
     // 5. Scripture from the vetted WEB library.
-    const passages = await findScripture(burden, struggle);
+    let passages = await findScripture(burden, struggle);
+    if (passages.length === 0 && (await embedMissingPassages()) > 0) {
+      // Passages were added by SQL without embeddings; they have them now.
+      passages = await findScripture(burden, struggle);
+    }
     if (passages.length === 0) {
       return fail(503, 'scripture_library_empty', 'Refuge is not ready yet: the Scripture library is still being prepared.');
     }
 
     // 6. Prayer.
-    const { prayer, summary, model } = await writePrayer(burden, passages, crisis);
+    const { prayer, summary, model } = await writePrayer(burden, passages);
 
     // 7. Fill in the claimed request and return.
     const { data: row, error } = await admin
       .from('prayer_requests')
       .update({
         burden_text: burden,
-        crisis_flag: crisis,
         struggle_slug: struggle,
         prayer_text: prayer,
         model,
         // AI draft only. The member reviews and approves it before any ping
-        // (request_intercessors sets summary_approved_at). Never for crisis.
-        share_summary: crisis ? null : summary,
+        // (request_intercessors sets summary_approved_at).
+        share_summary: summary,
       })
       .eq('id', requestId)
       .select('id, created_at')
@@ -164,11 +191,11 @@ Deno.serve(async (req) => {
     return json(200, {
       request_id: row.id,
       created_at: row.created_at,
-      crisis,
+      crisis: false,
       struggle,
       scriptures: passages.map(({ reference, content }) => ({ reference, content })),
       prayer,
-      share_summary: crisis ? null : summary,
+      share_summary: summary,
     });
   } catch (e) {
     console.error('[refuge]', e);
@@ -254,12 +281,55 @@ async function findScripture(burden: string, struggle: string | null): Promise<P
   return found;
 }
 
-async function writePrayer(burden: string, passages: Passage[], crisis: boolean) {
+async function runTriage(burden: string, struggles: Struggle[]) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await chatJson<{ crisis: boolean; struggle: string | null }>(
+        'triage', models.triage, triageMessages(burden, struggles), triageSchema, 60);
+    } catch (e) {
+      console.error('[refuge] triage', attempt, e);
+      if (e instanceof OpenRouterError && e.status === 0) throw e; // no key
+    }
+  }
+  return null;
+}
+
+/** Embeds active passages that have no embedding yet. Returns how many. */
+async function embedMissingPassages(): Promise<number> {
+  const { data, error } = await admin
+    .from('scripture_passages')
+    .select('id, reference, content, passage_struggles(struggles(label))')
+    .eq('is_active', true)
+    .is('embedding', null)
+    .limit(200);
+  if (error) throw error;
+  if (!data?.length) return 0;
+  // Same text shape as the passage's struggles + reference + verse text, so a
+  // burden like "I can't stop worrying" lands near passages tagged Anxiety.
+  const inputs = data.map((p) => {
+    const labels = ((p.passage_struggles ?? []) as unknown as { struggles: { label: string } | null }[])
+      .map((t) => t.struggles?.label)
+      .filter(Boolean)
+      .join(', ');
+    return `${labels ? `${labels}. ` : ''}${p.reference}: ${p.content}`;
+  });
+  const vectors = await embedMany(inputs);
+  for (let i = 0; i < data.length; i++) {
+    const { error: uErr } = await admin
+      .from('scripture_passages')
+      .update({ embedding: JSON.stringify(vectors[i]) })
+      .eq('id', data[i].id);
+    if (uErr) throw uErr;
+  }
+  return data.length;
+}
+
+async function writePrayer(burden: string, passages: Passage[]) {
   let note: string | undefined;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const out = await chatJson<{ prayer: string; share_summary: string }>(
-        'prayer', models.prayer, prayerMessages(burden, passages, crisis, note), prayerSchema, 600);
+        'prayer', models.prayer, prayerMessages(burden, passages, note), prayerSchema, 600);
       const prayer = String(out.prayer ?? '').trim();
       const check = checkPrayer(prayer, passages);
       if (check.ok) return { prayer, summary: cleanSummary(out.share_summary), model: models.prayer };
