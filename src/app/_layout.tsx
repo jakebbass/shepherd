@@ -42,6 +42,7 @@ function RootNavigator() {
       <Stack.Protected guard={!!session && !needsOnboarding}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="health-consent" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="refuge/[requestId]" />
       </Stack.Protected>
     </Stack>
   );

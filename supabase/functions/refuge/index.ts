@@ -1,0 +1,255 @@
+// Refuge (Psalm 46:1): a member speaks or types a burden and receives WEB
+// Scripture and a Holy Spirit-focused prayer.
+//
+//   POST /functions/v1/refuge   Authorization: Bearer <member's access token>
+//   body: { "text": "..." }                      typed burden, or
+//         { "audio_path": "<user_id>/<file>.m4a" } voice note already uploaded
+//                                                  to the private refuge-audio bucket
+//
+// Order matters. Nothing is transcribed, sent to a model or stored until the
+// member has health-data consent and is under the daily limit:
+//   1. who is calling (their access token)
+//   2. not banned, has_health_consent(), refuge_quota_ok()   (5 a day, app_settings)
+//   3. voice: download, transcribe (gpt-4o-mini-transcribe), delete the audio
+//   4. crisis check: keyword screen + triage model (also picks the struggle)
+//   5. embed the burden, match_scriptures() over the vetted WEB library
+//   6. prayer (Claude Haiku 5.5) checked for length and verbatim quotes
+//   7. store prayer_requests + prayer_request_scriptures, return the result
+//
+// Secrets: OPENROUTER_API_KEY (required). SUPABASE_URL and
+// SUPABASE_SERVICE_ROLE_KEY are provided by Supabase. Optional model overrides:
+// REFUGE_PRAYER_MODEL, REFUGE_TRIAGE_MODEL, REFUGE_TRANSCRIBE_MODEL, REFUGE_EMBED_MODEL.
+
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
+
+import { screenForCrisis } from './crisis.ts';
+import { chatJson, embed, models, OpenRouterError, transcribe } from './openrouter.ts';
+import {
+  checkPrayer,
+  cleanSummary,
+  FALLBACK_PRAYER,
+  type Passage,
+  prayerMessages,
+  prayerSchema,
+  type Struggle,
+  triageMessages,
+  triageSchema,
+} from './prompt.ts';
+
+const BUCKET = 'refuge-audio';
+const MAX_BURDEN_CHARS = 5000; // prayer_requests.burden_text check
+const SCRIPTURES_SHOWN = 2; // V1 spec: 1-3 passages; flow A shows the top 2
+const AUDIO_FORMATS: Record<string, string> = { m4a: 'm4a', mp4: 'm4a', aac: 'aac', mp3: 'mp3', wav: 'wav', webm: 'webm' };
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+const fail = (status: number, error: string, message: string) => json(status, { error, message });
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return fail(405, 'method_not_allowed', 'Use POST.');
+
+  // 1. Who is calling.
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: auth } = token ? await admin.auth.getUser(token) : { data: { user: null } };
+  const user = auth.user;
+  if (!user) return fail(401, 'unauthorized', 'Please sign in again.');
+
+  let body: { text?: unknown; audio_path?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return fail(400, 'bad_request', 'Body must be JSON.');
+  }
+  const typed = typeof body.text === 'string' ? body.text.trim() : '';
+  const audioPath = typeof body.audio_path === 'string' ? body.audio_path : '';
+  if (!!typed === !!audioPath) return fail(400, 'bad_request', 'Send either text or audio_path.');
+  if (audioPath && !audioPath.startsWith(`${user.id}/`)) return fail(403, 'forbidden', 'That recording is not yours.');
+
+  try {
+    // 2. Allowed to use Refuge right now? Checked before any data is processed.
+    const gate = await checkGate(user.id);
+    if (gate) {
+      if (audioPath) await removeAudio(audioPath);
+      return gate;
+    }
+
+    // 3. Burden text.
+    let burden = typed;
+    if (audioPath) {
+      try {
+        burden = await transcribeAndDelete(audioPath);
+      } catch (e) {
+        console.error('[refuge] transcription', e);
+        return fail(502, 'transcription_failed', "We couldn't hear that recording. Please try again or type your burden.");
+      }
+      if (!burden) return fail(422, 'empty_transcript', "We couldn't make out any words. Please try again or type your burden.");
+    }
+    if (burden.length < 3) return fail(400, 'too_short', 'Please share a little more.');
+    if (burden.length > MAX_BURDEN_CHARS) burden = burden.slice(0, MAX_BURDEN_CHARS);
+    const inputMode = audioPath ? 'voice' : 'text';
+
+    // 4. Crisis check, then struggle.
+    const struggles = await loadStruggles();
+    const screen = screenForCrisis(burden);
+    let crisis = screen.crisis;
+    let struggle: string | null = null;
+    try {
+      const t = await chatJson<{ crisis: boolean; struggle: string | null }>(
+        'triage', models.triage, triageMessages(burden, struggles), triageSchema, 60);
+      crisis = crisis || t.crisis === true;
+      struggle = struggles.some((s) => s.slug === t.struggle) ? t.struggle : null;
+    } catch (e) {
+      // The keyword screen still applies; don't block the member on this call.
+      console.error('[refuge] triage', e);
+    }
+
+    // 5. Scripture from the vetted WEB library.
+    const passages = await findScripture(burden, struggle);
+    if (passages.length === 0) {
+      return fail(503, 'scripture_library_empty', 'Refuge is not ready yet: the Scripture library is still being prepared.');
+    }
+
+    // 6. Prayer.
+    const { prayer, summary, model } = await writePrayer(burden, passages, crisis);
+
+    // 7. Store and return.
+    const { data: row, error } = await admin
+      .from('prayer_requests')
+      .insert({
+        requester_id: user.id,
+        input_mode: inputMode,
+        burden_text: burden,
+        crisis_flag: crisis,
+        struggle_slug: struggle,
+        prayer_text: prayer,
+        model,
+        // AI draft only. The member reviews and approves it before any ping
+        // (request_intercessors sets summary_approved_at). Never for crisis.
+        share_summary: crisis ? null : summary,
+        status: 'delivered',
+      })
+      .select('id, created_at')
+      .single();
+    if (error) throw error;
+
+    const { error: sErr } = await admin.from('prayer_request_scriptures').insert(
+      passages.map((p, i) => ({ request_id: row.id, passage_id: p.id, rank: i + 1, similarity: p.similarity })),
+    );
+    if (sErr) throw sErr;
+
+    return json(200, {
+      request_id: row.id,
+      created_at: row.created_at,
+      crisis,
+      struggle,
+      scriptures: passages.map(({ reference, content }) => ({ reference, content })),
+      prayer,
+      share_summary: crisis ? null : summary,
+    });
+  } catch (e) {
+    console.error('[refuge]', e);
+    if (audioPath) await removeAudio(audioPath);
+    if (e instanceof OpenRouterError && e.status === 0) {
+      return fail(503, 'not_configured', 'Refuge is not set up yet. Please try again later.');
+    }
+    return fail(500, 'server_error', 'Something went wrong. Please try again.');
+  }
+});
+
+async function checkGate(userId: string): Promise<Response | null> {
+  const [profile, consent, quota] = await Promise.all([
+    admin.from('profiles').select('status').eq('id', userId).maybeSingle(),
+    admin.rpc('has_health_consent', { p_user_id: userId }),
+    admin.rpc('refuge_quota_ok', { p_user: userId }),
+  ]);
+  if (profile.error) throw profile.error;
+  if (consent.error) throw consent.error;
+  if (quota.error) throw quota.error;
+  if (!profile.data) return fail(403, 'no_profile', 'Please finish setting up your account.');
+  if (profile.data.status === 'banned') return fail(403, 'account_banned', 'This account can no longer use Shepherd.');
+  if (consent.data !== true) {
+    return fail(403, 'health_consent_required', 'Refuge needs your permission to handle health information first.');
+  }
+  if (quota.data !== true) {
+    return fail(429, 'refuge_limit', "You've reached today's Refuge limit. You can come back tomorrow.");
+  }
+  return null;
+}
+
+async function transcribeAndDelete(path: string): Promise<string> {
+  try {
+    const { data, error } = await admin.storage.from(BUCKET).download(path);
+    if (error) throw error;
+    const ext = path.split('.').pop()?.toLowerCase() ?? '';
+    const format = AUDIO_FORMATS[ext] ?? 'm4a';
+    const audio = encodeBase64(new Uint8Array(await data.arrayBuffer()));
+    return (await transcribe(audio, format)).replace(/\s+/g, ' ').trim();
+  } finally {
+    // Voice notes are never kept, whatever happened above.
+    await removeAudio(path);
+  }
+}
+
+async function removeAudio(path: string) {
+  const { error } = await admin.storage.from(BUCKET).remove([path]);
+  if (error) console.error('[refuge] could not delete audio', path, error.message);
+}
+
+async function loadStruggles(): Promise<Struggle[]> {
+  const { data, error } = await admin.from('struggles').select('slug, label').order('sort_order');
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function findScripture(burden: string, struggle: string | null): Promise<Passage[]> {
+  const embedding = await embed(burden);
+  const match = async (filter: string | null) => {
+    const { data, error } = await admin.rpc('match_scriptures', {
+      query_embedding: JSON.stringify(embedding),
+      match_count: SCRIPTURES_SHOWN,
+      struggle: filter,
+    });
+    if (error) throw error;
+    return (data ?? []) as Passage[];
+  };
+  let found = struggle ? await match(struggle) : [];
+  if (found.length < SCRIPTURES_SHOWN) {
+    // Too few passages tagged for this struggle: fill from the whole library.
+    const more = await match(null);
+    found = [...found, ...more.filter((m) => !found.some((f) => f.id === m.id))].slice(0, SCRIPTURES_SHOWN);
+  }
+  return found;
+}
+
+async function writePrayer(burden: string, passages: Passage[], crisis: boolean) {
+  let note: string | undefined;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const out = await chatJson<{ prayer: string; share_summary: string }>(
+        'prayer', models.prayer, prayerMessages(burden, passages, crisis, note), prayerSchema, 600);
+      const prayer = String(out.prayer ?? '').trim();
+      const check = checkPrayer(prayer, passages);
+      if (check.ok) return { prayer, summary: cleanSummary(out.share_summary), model: models.prayer };
+      note = check.reason;
+      console.warn('[refuge] prayer rejected', attempt, check.reason);
+    } catch (e) {
+      console.error('[refuge] prayer', attempt, e);
+      if (e instanceof OpenRouterError && e.status === 0) throw e; // no key: nothing to retry
+    }
+  }
+  // The member still gets Scripture and a prayer.
+  return { prayer: FALLBACK_PRAYER, summary: null, model: 'fallback' };
+}
