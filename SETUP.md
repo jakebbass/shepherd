@@ -120,6 +120,21 @@ embeddings (`openai/text-embedding-3-small`) and the prayer (`anthropic/claude-h
 5. **Switch the prayer model** for the side-by-side test: add the secret `REFUGE_PRAYER_MODEL`
    (for example `openai/gpt-6-luna`). Each saved request records the model in `prayer_requests.model`.
 
+## 7b. The Wall: make yourself moderator (2 minutes, after the Wall PR is merged)
+
+The `wall-post` function (pre-post check) is already deployed and uses the same `OPENROUTER_API_KEY`.
+
+1. **Database.** Paste `supabase/migrations/20261218070000_wall_live.sql` into the SQL editor and run it.
+   It adds moderator push reminders (new item, then 12 and 20 hours) and signs banned members out.
+2. **Moderator role.** After you have signed in to the app once, run this in the SQL editor with the email
+   you signed in with. Settings then shows **Moderation**, and you get the report pushes.
+   ```sql
+   update profiles set role = 'admin'
+   where id = (select id from auth.users where email = 'YOUR SIGN-IN EMAIL');
+   ```
+3. If you ever redeploy it yourself: `npx supabase functions deploy wall-post --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv`.
+   Optional secret `WALL_CHECK_MODEL` switches the check model (default `anthropic/claude-haiku-5.5`).
+
 ## 8. Run it on your phone
 
 Sign-in with Apple/Google and push need a **development build** (Expo Go can't load these native modules):

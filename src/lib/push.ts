@@ -100,6 +100,7 @@ type PushData = { type?: string; pingId?: string; requestId?: string };
 function routeFor(data: PushData | undefined) {
   if (data?.type === 'ping' && data.pingId) return `/intercede/${data.pingId}` as const;
   if (data?.type === 'request' && data.requestId) return `/ping/${data.requestId}` as const;
+  if (data?.type === 'moderation') return '/moderation' as const;
   return null;
 }
 

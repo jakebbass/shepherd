@@ -65,11 +65,19 @@ export default function SettingsScreen() {
           />
         </View>
         <ErrorText>{error}</ErrorText>
+        <NavRow label="Blocked authors" onPress={() => router.push('/blocked-authors')} />
         <LinkRow label="Consumer Health Data Privacy Policy" url={links.healthPrivacy} />
         <LinkRow label="Privacy Policy" url={links.privacy} />
         <LinkRow label="Terms of Service" url={links.terms} />
         <LinkRow label="Community Guidelines" url={links.guidelines} />
       </Card>
+
+      {profile?.role === 'moderator' || profile?.role === 'admin' ? (
+        <Card>
+          <Heading style={{ fontSize: 17 }}>Moderation</Heading>
+          <NavRow label="Review reported and held posts" onPress={() => router.push('/moderation')} />
+        </Card>
+      ) : null}
 
       <Card>
         <Heading style={{ fontSize: 17 }}>Help now</Heading>
@@ -90,6 +98,15 @@ export default function SettingsScreen() {
       />
       <Small muted style={{ textAlign: 'center' }}>Notifications, availability, subscription and account deletion arrive in later steps.</Small>
     </Screen>
+  );
+}
+
+function NavRow({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.row, { minHeight: 44 }]}>
+      <Body style={{ flex: 1 }}>{label}</Body>
+      <Small muted>›</Small>
+    </Pressable>
   );
 }
 

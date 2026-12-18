@@ -1,4 +1,4 @@
-// Pre-LLM crisis screen for Refuge.
+// Pre-LLM crisis screen, shared by Refuge and the Wall's pre-post check.
 //
 // Two layers, OR'd together, so a miss in one is caught by the other:
 //   1. screenForCrisis(): a keyword/phrase screen that runs before anything

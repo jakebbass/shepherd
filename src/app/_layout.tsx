@@ -17,7 +17,8 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { isLoading, session, needsOnboarding } = useSession();
+  const { isLoading, session, profile, needsOnboarding } = useSession();
+  const banned = profile?.status === 'banned';
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hide();
@@ -35,16 +36,24 @@ function RootNavigator() {
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
 
-      <Stack.Protected guard={!!session && needsOnboarding}>
+      <Stack.Protected guard={!!session && banned}>
+        <Stack.Screen name="banned" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={!!session && !banned && needsOnboarding}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
 
-      <Stack.Protected guard={!!session && !needsOnboarding}>
+      <Stack.Protected guard={!!session && !banned && !needsOnboarding}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="health-consent" options={{ presentation: 'modal' }} />
         <Stack.Screen name="refuge/[requestId]" />
         <Stack.Screen name="intercede/[pingId]" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="ping/[requestId]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="wall/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="blocked-authors" />
+        <Stack.Screen name="moderation/index" />
+        <Stack.Screen name="moderation/[itemId]" />
       </Stack.Protected>
     </Stack>
   );

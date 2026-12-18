@@ -11,6 +11,7 @@
 - `seed/refuge_passages.json` → `migrations/20261218060000_refuge_scripture_library.sql`: the Refuge Scripture library, 95 verbatim WEB passages tagged by struggle, approved by Jake 2026-12-18 (active, vetted). Built by `scripts/build-refuge-passages.py`. Embeddings are filled in by the `refuge` Edge Function (`{"warm": true}`, or lazily on first use).
 - `migrations/20261218030000_wall_topics.sql` + `tests/test_wall_topics.sql` (14 checks, run on a fresh DB after the stub and every migration in order): topics on Wall posts, see below. Apply after `20261218020000_health_consent_private_settings.sql`.
 - `migrations/20261218050000_ping_push.sql` + `tests/test_ping_push.sql` (29 checks, fresh DB after the stub and every migration): push notifications for pings, see "Ping pushes" below. Apply after the Wall topics migration (and after the Refuge thread's 20261218040000 if present).
+- `migrations/20261218070000_wall_live.sql` + `tests/test_wall_live.sql` (18 checks, fresh DB after the stub and every migration): moderator pushes and ban sign-out, see "The Wall" below. Apply after the Scripture library migration.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
@@ -49,10 +50,10 @@ profiles, push_tokens (Expo), health_data_consents, app_settings (all tunables),
 
 ## Edge Functions this assumes
 - `refuge` (built, `functions/refuge/`): sign-in → not banned, `has_health_consent()`, `refuge_begin()` claims a use (released if anything fails) → voice: download, transcribe, delete the audio → crisis check (keyword screen OR triage model, which also picks the struggle; triage unreachable after a retry = crisis). Crisis → 911/988 only, no Scripture or prayer, never pinged (Jake, 2026-12-18) → embed → `match_scriptures()` (struggle first, then whole library) → prayer under 150 words, checked for verbatim quotes and retried once, hand-written fallback prayer if it still fails → fill in the claimed `prayer_requests` row (with an AI-drafted `share_summary` the member approves before pinging; none for crisis) + `prayer_request_scriptures`. All AI calls go through OpenRouter (`OPENROUTER_API_KEY`). Unit tests: `deno test supabase/functions/refuge/`.
-- `wall-post`: crisis check + moderation endpoint + word/link list → `create_wall_post()`; clear rule breaks are refused and never stored.
+- `wall-post` (built, `functions/wall-post/`): sign-in → banned/paused/2-a-day check → word and link list (links, phone numbers, emails, handles, slurs, explicit sexual words, clear profanity: refused with "Please remove ..." and never stored) → crisis screen (`_shared/crisis.ts`, same as Refuge) + content model (Claude Haiku 5.5 via OpenRouter, `WALL_CHECK_MODEL` overrides). Self-harm → held + 911/988 for the author; unsure or model unreachable → held for review; clear hate/sexual/threat/spam → refused; otherwise live → `create_wall_post()`. What the check said is stored in `wall_posts.filter_result` for moderators. Unit tests: `deno test supabase/functions/wall-post/`.
 - `send-push`: drains `private.push_outbox` to the Expo push service (see "Ping pushes"). Deploy with `--no-verify-jwt`; it checks the `x-push-secret` header instead.
-- `moderation-reminders`: every minute, `claim_moderation_reminders()` → Expo push to moderators.
-- `moderation`: after a ban, signs the member out (auth admin API).
+- Moderator reminders are SQL, not a separate function: pg_cron `moderation-reminders` (every minute) runs `private.queue_moderation_pushes()`, which turns `claim_moderation_reminders()` into one `moderation` push per moderator (kind `moderation`, detail `new:<n>`, `12h` or `20h`), delivered by `send-push`.
+- Ban sign-out is SQL too: a trigger on `profiles.status` → `banned` deletes the member's `auth.sessions` (refresh tokens) and push tokens. The app shows the closed-account screen.
 - `delete-account`: sets the keep/remove choice, then deletes the auth user.
 - `revenuecat-webhook`: writes `profiles.entitlement_*`.
 

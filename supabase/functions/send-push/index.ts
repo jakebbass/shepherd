@@ -13,13 +13,14 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 type Claimed = {
   outbox_id: number;
-  kind: 'ping' | 'covered' | 'prayed' | 'unanswered';
+  kind: 'ping' | 'covered' | 'prayed' | 'unanswered' | 'moderation';
   expo_token: string;
   ping_id: string | null;
   request_id: string | null;
   ping_expires_at: string | null;
   accepted_count: number | null;
   prayed_count: number | null;
+  detail: string | null; // moderation: 'new:<count>', '12h' or '20h'
 };
 
 type ExpoMessage = {
@@ -85,6 +86,26 @@ function messageFor(row: Claimed): ExpoMessage {
         sound: null,
         channelId: 'default',
       };
+    case 'moderation': {
+      // Never includes the post itself (lock screens).
+      const n = Number(row.detail?.startsWith('new:') ? row.detail.slice(4) : 0) || 1;
+      const body =
+        row.detail === '20h'
+          ? 'A Wall report has waited 20 hours. Please review it today.'
+          : row.detail === '12h'
+            ? 'A Wall report has waited 12 hours.'
+            : n === 1
+              ? '1 new Wall report to review.'
+              : `${n} new Wall reports to review.`;
+      return {
+        to: row.expo_token,
+        title: 'Moderation',
+        body,
+        data: { type: 'moderation' },
+        sound: 'default',
+        channelId: 'default',
+      };
+    }
     case 'unanswered':
       return {
         to: row.expo_token,

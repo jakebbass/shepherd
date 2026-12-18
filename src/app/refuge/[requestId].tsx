@@ -105,6 +105,11 @@ export default function DeliveryScreen() {
             <Button label="See who is praying" variant="secondary" onPress={() => router.push(`/ping/${delivery.id}` as Href)} />
           ) : null}
           <Button
+            label="Share to Wall as Testimony"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/wall/new', params: { sourceRequestId: delivery.id } })}
+          />
+          <Button
             label={saved ? 'Saved to My Prayers' : 'Amen / Save to My Prayers'}
             variant="secondary"
             onPress={save}
