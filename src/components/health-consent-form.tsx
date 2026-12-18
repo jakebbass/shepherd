@@ -1,0 +1,68 @@
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { Body, Button, Card, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
+import { colors, spacing } from '@/constants/theme';
+import { healthConsent, links } from '@/lib/legal';
+import { supabase } from '@/lib/supabase';
+import { useSession } from '@/providers/session';
+
+/**
+ * Separate, opt-in consent for consumer health data (WA My Health My Data
+ * Act, NV SB 370). Shown during onboarding and again before first Refuge use.
+ * Declining never blocks the rest of the app.
+ */
+export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => void }) {
+  const { refresh, markHealthConsentAsked } = useSession();
+  const [saving, setSaving] = useState<'agree' | 'decline' | null>(null);
+  const [error, setError] = useState<string>();
+
+  async function agree() {
+    setSaving('agree');
+    setError(undefined);
+    const { error: rpcError } = await supabase.rpc('grant_health_consent');
+    if (rpcError) {
+      setSaving(null);
+      setError('Could not save your choice. Please try again.');
+      return;
+    }
+    await markHealthConsentAsked();
+    await refresh();
+    setSaving(null);
+    onDone(true);
+  }
+
+  async function decline() {
+    setSaving('decline');
+    await markHealthConsentAsked();
+    setSaving(null);
+    onDone(false);
+  }
+
+  return (
+    <Screen
+      footer={
+        <>
+          <ErrorText>{error}</ErrorText>
+          <Button label={healthConsent.agree} onPress={agree} loading={saving === 'agree'} disabled={!!saving} />
+          <Button label={healthConsent.decline} variant="ghost" onPress={decline} loading={saving === 'decline'} disabled={!!saving} />
+        </>
+      }>
+      <Small muted>REFUGE</Small>
+      <Title>{healthConsent.title}</Title>
+      <Body muted>{healthConsent.intro}</Body>
+      <Card>
+        {healthConsent.points.map((p) => (
+          <View key={p.heading} style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
+            <Heading style={{ fontSize: 17 }}>{p.heading}</Heading>
+            <Body>{p.body}</Body>
+          </View>
+        ))}
+      </Card>
+      <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(links.healthPrivacy)}>
+        <Small style={{ color: colors.accent }}>Read our Consumer Health Data Privacy Policy</Small>
+      </Pressable>
+    </Screen>
+  );
+}
