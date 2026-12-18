@@ -8,6 +8,7 @@
 - Live project migration history: the V1 schema was applied without a history row, so before using `supabase db push` run `supabase migration repair --status applied 20261212000000` once.
 - `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, each migration in order, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 74 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion, Refuge quota and storage). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 74 pass as of 2026-12-18. `tests/test_health_consent.sql` (stub, every migration in order, then this file on a fresh database): 15 consent checks.
 - `migrations/20261218030000_wall_topics.sql` + `tests/test_wall_topics.sql` (14 checks, run on a fresh DB after the stub and every migration in order): topics on Wall posts, see below. Apply after `20261218020000_health_consent_private_settings.sql`.
+- `migrations/20261218050000_ping_push.sql` + `tests/test_ping_push.sql` (29 checks, fresh DB after the stub and every migration): push notifications for pings, see "Ping pushes" below. Apply after the Wall topics migration (and after the Refuge thread's 20261218040000 if present).
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
@@ -38,10 +39,16 @@ profiles, push_tokens (Expo), health_data_consents, app_settings (all tunables),
 
 - **Wall topics**: each post can carry one optional topic (`wall_posts.struggle_slug`), picked from `struggles` rows with `on_wall = true`, shown by their `wall_label` ("Overcoming Lust", "Learning to Forgive", ...) in `sort_order`. Same list Refuge tags requests with. App calls `get_wall_topics()` for the picker and chips, `get_wall_feed(p_topic => ...)` to filter, `set_my_wall_post_topic()` to fix a topic; `create_wall_post(..., p_topic)` refuses topics not on the Wall (`wall_unknown_topic`). Add or rename topics by editing `struggles` rows.
 
+## Ping pushes
+- Triggers queue one row per notification in `private.push_outbox` (not exposed to the Data API): `ping` to each intercessor when a batch goes out (rollovers included), and to the requester `covered` (enough people committed), `prayed` (each "I Have Prayed") and `unanswered` (all batches ran out). Cancelling sends nothing.
+- After commit, pg_net POSTs to the URL in Vault secret `push_function_url` (one call per batch) with Vault secret `push_kick_secret` in the `x-push-secret` header; the function refuses calls without it (function secret `PUSH_KICK_SECRET`). The `send-push` Edge Function calls `claim_push_batch()` and `finish_push()` (service role only), sends through Expo, and deletes tokens Expo reports as `DeviceNotRegistered`. Without both Vault secrets, rows just wait.
+- pg_cron job `retry-push` (every 20s) re-kicks the function while anything waits more than 15s. Claims are leased for 1 minute; 3 attempts, then dropped. Ping pushes are dropped once the ping is answered, closed or within 10s of expiring; anything older than 30 minutes is dropped; rows older than 7 days are deleted.
+- Push text never includes the request summary (lock screens). The app shows the summary after the tap.
+
 ## Edge Functions this assumes
 - `refuge`: audio → transcription → crisis check → embed → `match_scriptures()` → Claude Haiku 5.5 → insert `prayer_requests` + `prayer_request_scriptures`, then delete the audio.
 - `wall-post`: crisis check + moderation endpoint + word/link list → `create_wall_post()`; clear rule breaks are refused and never stored.
-- `send-ping-push`: Database Webhook on `pings` INSERT → Expo push.
+- `send-push`: drains `private.push_outbox` to the Expo push service (see "Ping pushes"). Deploy with `--no-verify-jwt`; it checks the `x-push-secret` header instead.
 - `moderation-reminders`: every minute, `claim_moderation_reminders()` → Expo push to moderators.
 - `moderation`: after a ban, signs the member out (auth admin API).
 - `delete-account`: sets the keep/remove choice, then deletes the auth user.
