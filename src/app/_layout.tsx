@@ -43,6 +43,8 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="health-consent" options={{ presentation: 'modal' }} />
         <Stack.Screen name="refuge/[requestId]" />
+        <Stack.Screen name="intercede/[pingId]" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="ping/[requestId]" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );

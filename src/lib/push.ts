@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
@@ -92,4 +93,41 @@ export async function unregisterPushToken() {
   const { error } = await supabase.from('push_tokens').delete().eq('expo_token', token);
   if (error) throw new Error('Could not sign out this phone from prayer pings. Check your connection and try again.');
   currentToken = null;
+}
+
+type PushData = { type?: string; pingId?: string; requestId?: string };
+
+function routeFor(data: PushData | undefined) {
+  if (data?.type === 'ping' && data.pingId) return `/intercede/${data.pingId}` as const;
+  if (data?.type === 'request' && data.requestId) return `/ping/${data.requestId}` as const;
+  return null;
+}
+
+/**
+ * Opens the right screen from a push: a ping opens the intercessor's alert,
+ * a requester update opens their tracker. A ping that arrives while the app is
+ * open opens its alert straight away (spec: "In-App Modal"), so the
+ * 3-minute window isn't spent finding it.
+ */
+export function usePushRouting(navigate: (path: string) => void) {
+  const response = Notifications.useLastNotificationResponse();
+
+  useEffect(() => {
+    if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    const path = routeFor(response.notification.request.content.data as PushData);
+    // Clear it so a later remount doesn't open the same screen again.
+    Notifications.clearLastNotificationResponse();
+    if (path) navigate(path);
+  }, [response, navigate]);
+
+  useEffect(() => {
+    const sub = Notifications.addNotificationReceivedListener((n) => {
+      const data = n.request.content.data as PushData;
+      if (data?.type === 'ping') {
+        const path = routeFor(data);
+        if (path) navigate(path);
+      }
+    });
+    return () => sub.remove();
+  }, [navigate]);
 }

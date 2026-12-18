@@ -10,6 +10,7 @@
 - `migrations/20261218040000_refuge_limit_and_quota.sql` + `tests/test_refuge.sql` (13 checks, fresh DB after the stub and every migration): Refuge limit 5 a day (decided by Jake 2026-12-18) `my_refuge_quota()` (uses left, limit, when the next use frees up) for the app, and `refuge_begin()` (service role) which claims a use atomically so parallel submissions can't pass the limit. Apply after the Wall topics migration.
 - `seed/refuge_passages.json`: the starter Refuge Scripture library, 95 verbatim WEB passages tagged by struggle. Built by `scripts/build-refuge-passages.py`, loaded with embeddings by `npm run seed:scripture` (see SETUP.md).
 - `migrations/20261218030000_wall_topics.sql` + `tests/test_wall_topics.sql` (14 checks, run on a fresh DB after the stub and every migration in order): topics on Wall posts, see below. Apply after `20261218020000_health_consent_private_settings.sql`.
+- `migrations/20261218050000_ping_push.sql` + `tests/test_ping_push.sql` (29 checks, fresh DB after the stub and every migration): push notifications for pings, see "Ping pushes" below. Apply after the Wall topics migration (and after the Refuge thread's 20261218040000 if present).
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
@@ -40,10 +41,16 @@ profiles, push_tokens (Expo), health_data_consents, app_settings (all tunables),
 
 - **Wall topics**: each post can carry one optional topic (`wall_posts.struggle_slug`), picked from `struggles` rows with `on_wall = true`, shown by their `wall_label` ("Overcoming Lust", "Learning to Forgive", ...) in `sort_order`. Same list Refuge tags requests with. App calls `get_wall_topics()` for the picker and chips, `get_wall_feed(p_topic => ...)` to filter, `set_my_wall_post_topic()` to fix a topic; `create_wall_post(..., p_topic)` refuses topics not on the Wall (`wall_unknown_topic`). Add or rename topics by editing `struggles` rows.
 
+## Ping pushes
+- Triggers queue one row per notification in `private.push_outbox` (not exposed to the Data API): `ping` to each intercessor when a batch goes out (rollovers included), and to the requester `covered` (enough people committed), `prayed` (each "I Have Prayed") and `unanswered` (all batches ran out). Cancelling sends nothing.
+- After commit, pg_net POSTs to the URL in Vault secret `push_function_url` (one call per batch) with Vault secret `push_kick_secret` in the `x-push-secret` header; the function refuses calls without it (function secret `PUSH_KICK_SECRET`). The `send-push` Edge Function calls `claim_push_batch()` and `finish_push()` (service role only), sends through Expo, and deletes tokens Expo reports as `DeviceNotRegistered`. Without both Vault secrets, rows just wait.
+- pg_cron job `retry-push` (every 20s) re-kicks the function while anything waits more than 15s. Claims are leased for 1 minute; 3 attempts, then dropped. Ping pushes are dropped once the ping is answered, closed or within 10s of expiring; anything older than 30 minutes is dropped; rows older than 7 days are deleted.
+- Push text never includes the request summary (lock screens). The app shows the summary after the tap.
+
 ## Edge Functions this assumes
 - `refuge` (built, `functions/refuge/`): sign-in → not banned, `has_health_consent()`, `refuge_begin()` claims a use (released if anything fails) → voice: download, transcribe, delete the audio → crisis check (keyword screen OR triage model, which also picks the struggle; triage unreachable = crisis) → embed → `match_scriptures()` (struggle first, then whole library) → prayer under 150 words, checked for verbatim quotes and retried once, hand-written fallback prayer if it still fails → fill in the claimed `prayer_requests` row (with an AI-drafted `share_summary` the member approves before pinging; none for crisis) + `prayer_request_scriptures`. All AI calls go through OpenRouter (`OPENROUTER_API_KEY`). Unit tests: `deno test supabase/functions/refuge/`.
 - `wall-post`: crisis check + moderation endpoint + word/link list → `create_wall_post()`; clear rule breaks are refused and never stored.
-- `send-ping-push`: Database Webhook on `pings` INSERT → Expo push.
+- `send-push`: drains `private.push_outbox` to the Expo push service (see "Ping pushes"). Deploy with `--no-verify-jwt`; it checks the `x-push-secret` header instead.
 - `moderation-reminders`: every minute, `claim_moderation_reminders()` → Expo push to moderators.
 - `moderation`: after a ban, signs the member out (auth admin API).
 - `delete-account`: sets the keep/remove choice, then deletes the auth user.
