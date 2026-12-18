@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { colors } from '@/constants/theme';
+import { MembershipProvider } from '@/providers/membership';
 import { SessionProvider, useSession } from '@/providers/session';
 
 SplashScreen.preventAutoHideAsync();
@@ -10,8 +11,10 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <StatusBar style="light" />
-      <RootNavigator />
+      <MembershipProvider>
+        <StatusBar style="light" />
+        <RootNavigator />
+      </MembershipProvider>
     </SessionProvider>
   );
 }
@@ -54,6 +57,7 @@ function RootNavigator() {
         <Stack.Screen name="blocked-authors" />
         <Stack.Screen name="moderation/index" />
         <Stack.Screen name="moderation/[itemId]" />
+        <Stack.Screen name="membership" options={{ presentation: 'modal' }} />
       </Stack.Protected>
 
       {/* Reachable while onboarding or banned too: Apple requires deletion for every account. */}

@@ -9,6 +9,7 @@ import { Body, Card, ErrorText, Heading, Screen, Small, Title } from '@/componen
 import { colors, radius, spacing } from '@/constants/theme';
 import { isAnswerable, setAvailableToPray, useMyPings, type MyPing } from '@/lib/pings';
 import { registerPushToken } from '@/lib/push';
+import { openMembership, useMembership } from '@/providers/membership';
 import { useSession } from '@/providers/session';
 
 export default function PrayerRoomScreen() {
@@ -16,6 +17,7 @@ export default function PrayerRoomScreen() {
   const userId = session?.user.id;
   const { pings, loading, reload } = useMyPings(userId);
   const now = useNow();
+  const { canIntercede } = useMembership();
 
   // Optimistic toggle: `pending` shows the new value until the saved profile catches up.
   const [pending, setPending] = useState<boolean | null>(null);
@@ -35,6 +37,9 @@ export default function PrayerRoomScreen() {
 
   async function toggle(next: boolean) {
     if (!userId) return;
+    // Praying for others is free (Jake, 2026-12-18); this only applies if
+    // app_settings.intercession_requires_membership is ever turned on.
+    if (next && !canIntercede) return openMembership();
     setPending(next);
     setSaving(true);
     setError(undefined);

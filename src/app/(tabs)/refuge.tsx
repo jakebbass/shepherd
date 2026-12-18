@@ -13,6 +13,7 @@ import {
   submitTypedBurden,
   submitVoiceBurden,
 } from '@/lib/refuge';
+import { openMembership, useMembership } from '@/providers/membership';
 import { useSession } from '@/providers/session';
 
 type Mode = 'voice' | 'text';
@@ -22,6 +23,7 @@ type Mode = 'voice' | 'text';
 // daily limit server-side before it processes anything.
 export default function RefugeScreen() {
   const { session, hasHealthConsent, refresh } = useSession();
+  const membership = useMembership();
   const [mode, setMode] = useState<Mode>('voice');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,6 +49,10 @@ export default function RefugeScreen() {
       setError(err.message);
       if (err.code === 'health_consent_required') refresh();
       if (err.code === 'refuge_limit') getRefugeQuota().then(setQuota);
+      if (err.code === 'subscription_required') {
+        membership.refresh();
+        openMembership();
+      }
     } finally {
       setBusy(false);
     }
@@ -61,7 +67,13 @@ export default function RefugeScreen() {
         <Title>Refuge</Title>
         <Body muted>God is our refuge and strength, a very present help in trouble.</Body>
 
-        {!hasHealthConsent ? (
+        {!membership.hasAccess ? (
+          <Card>
+            <Body>Refuge is part of Shepherd membership. Your first month is free.</Body>
+            <Small muted>If you are in danger right now, call 911 or text 988.</Small>
+            <Button label="See membership" onPress={openMembership} />
+          </Card>
+        ) : !hasHealthConsent ? (
           <Card>
             <Body>
               Before you share a burden, we need your permission to handle what you tell us, because it may include
