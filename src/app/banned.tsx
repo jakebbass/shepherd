@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable } from 'react-native';
 
@@ -17,6 +18,7 @@ export default function BannedScreen() {
         <>
           <ErrorText>{error}</ErrorText>
           <Button label="Sign out" variant="secondary" onPress={() => signOut().catch((e) => setError(e?.message ?? 'Could not sign out.'))} />
+          <Button label="Delete my account" variant="ghost" onPress={() => router.push('/delete-account')} />
         </>
       }>
       <Small muted>SHEPHERD</Small>

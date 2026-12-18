@@ -45,6 +45,15 @@ everywhere below.
 2. Supabase > Authentication > Sign In / Providers > **Apple**: enable it, and put the bundle ID in
    **Client IDs**. Leave the secret key empty: native iOS sign-in doesn't need one.
 3. Apple sign-in only works on a real iPhone in a development build (not the simulator, not Expo Go).
+4. **Account deletion key** (Apple requires apps to revoke Sign in with Apple when someone deletes their
+   account). Certificates, Identifiers & Profiles > **Keys** > **+**, tick **Sign in with Apple**, configure
+   it for your App ID, register, and download the `.p8` file (you can only download it once). Then in
+   Supabase > Edge Functions > Secrets add:
+   - `APPLE_TEAM_ID`: your 10-character Team ID (top right of the developer site)
+   - `APPLE_KEY_ID`: the key's ID
+   - `APPLE_PRIVATE_KEY`: the whole `.p8` file, including the BEGIN and END lines
+   - `APPLE_CLIENT_ID`: only if your bundle ID isn't `com.chosebyjesus.shepherd`
+   Until these are set, deleting an account still deletes everything; only the Apple disconnect is skipped.
 
 ## 5. Google sign-in (Google Cloud, free)
 
@@ -134,6 +143,15 @@ The `wall-post` function (pre-post check) is already deployed and uses the same 
    ```
 3. If you ever redeploy it yourself: `npx supabase functions deploy wall-post --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv`.
    Optional secret `WALL_CHECK_MODEL` switches the check model (default `anthropic/claude-haiku-5.5`).
+
+## 7c. Account deletion and notification settings (2 minutes, after that PR is merged)
+
+1. **Database.** Paste `supabase/migrations/20261218080000_notification_settings.sql` into the SQL editor and
+   run it. It adds the two new notification switches and makes pushes respect them. Run it before installing
+   a build with this PR, because the app reads the new columns.
+2. The `delete-account` function is deployed for you. To redeploy it yourself:
+   `npx supabase functions deploy delete-account --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv`.
+3. Add the Apple key secrets from step 4 once your Apple Developer account is approved.
 
 ## 8. Run it on your phone
 
