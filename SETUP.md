@@ -77,6 +77,20 @@ everywhere below.
   private key). Don't commit either file. Tell Claude when you have `google-services.json`, and it will
   wire it into `app.config.ts` through an EAS secret.
 
+## 6b. Turn on prayer ping notifications (10 minutes, after the ping PR is merged)
+
+1. Supabase dashboard > SQL Editor: paste and run `supabase/migrations/20261218050000_ping_push.sql`.
+2. In the same editor, tell the database where the push function lives (run once):
+   ```sql
+   select vault.create_secret('https://ozoifwyslrtyfucerfkv.supabase.co/functions/v1/send-push', 'push_function_url');
+   ```
+3. Deploy the function from this folder: `npx supabase functions deploy send-push --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv`
+   (or ask Claude to deploy it for you). It needs no secrets of its own.
+4. Optional: if you turn on "Enhanced push security" at expo.dev > Project > Credentials, add the access token
+   as a function secret named `EXPO_ACCESS_TOKEN` (Supabase > Edge Functions > Secrets).
+5. To test: two phones with development builds, both signed in. On phone B, Prayer Room > Available to Pray ON.
+   On phone A, use Refuge and tap Ping Intercessors. Phone B should get "Prayer Request Received" within a few seconds.
+
 ## 7. Run it on your phone
 
 Sign-in with Apple/Google and push need a **development build** (Expo Go can't load these native modules):

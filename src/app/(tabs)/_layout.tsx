@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router, type Href } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Pressable, StyleSheet, View, type ColorValue } from 'react-native';
 
 import { colors } from '@/constants/theme';
-import { registerPushToken } from '@/lib/push';
+import { registerPushToken, usePushRouting } from '@/lib/push';
 import { useSession } from '@/providers/session';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -22,6 +23,10 @@ export default function TabsLayout() {
     if (!userId) return;
     registerPushToken(userId).catch((e) => console.warn('[push]', e?.message ?? e));
   }, [userId]);
+
+  // Tapping a ping or request push opens its screen.
+  const navigate = useCallback((path: string) => router.push(path as Href), []);
+  usePushRouting(navigate);
 
   return (
     <Tabs
