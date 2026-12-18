@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { screenForCrisis } from './crisis.ts';
+import { screenForCrisis } from '../_shared/crisis.ts';
 import { checkPrayer, cleanSummary, countWords, FALLBACK_PRAYER, type Passage, prayerMessages, unverifiedQuotes } from './prompt.ts';
 
 const passages: Passage[] = [

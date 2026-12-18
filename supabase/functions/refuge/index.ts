@@ -31,8 +31,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 
-import { screenForCrisis } from './crisis.ts';
-import { chatJson, embed, embedMany, models, OpenRouterError, transcribe } from './openrouter.ts';
+import { screenForCrisis } from '../_shared/crisis.ts';
+import { chatJson, embed, embedMany, models, OpenRouterError, transcribe } from '../_shared/openrouter.ts';
 import {
   checkPrayer,
   cleanSummary,

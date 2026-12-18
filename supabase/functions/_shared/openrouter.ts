@@ -1,6 +1,7 @@
-// OpenRouter client for Refuge: one key covers transcription, embeddings and
-// the prayer model. Models are env-configurable so the Claude Haiku 5.5 vs
-// OpenAI side-by-side test is a secret change, not a deploy.
+// OpenRouter client shared by Refuge and the Wall's pre-post check: one key
+// covers transcription, embeddings and the chat models. Models are
+// env-configurable so the Claude Haiku 5.5 vs OpenAI side-by-side test is a
+// secret change, not a deploy.
 
 const BASE = 'https://openrouter.ai/api/v1';
 
@@ -9,10 +10,11 @@ export const models = {
   embed: Deno.env.get('REFUGE_EMBED_MODEL') ?? 'openai/text-embedding-3-small',
   triage: Deno.env.get('REFUGE_TRIAGE_MODEL') ?? 'anthropic/claude-haiku-5.5',
   prayer: Deno.env.get('REFUGE_PRAYER_MODEL') ?? 'anthropic/claude-haiku-5.5',
+  wallCheck: Deno.env.get('WALL_CHECK_MODEL') ?? 'anthropic/claude-haiku-5.5',
 };
 
-// Burdens can include health information. Only route to providers that don't
-// keep prompts for training.
+// Burdens and posts can include health information. Only route to providers
+// that don't keep prompts for training.
 const provider = { data_collection: 'deny' };
 
 export class OpenRouterError extends Error {
