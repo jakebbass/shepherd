@@ -147,9 +147,9 @@ begin
   return null;
 end $$;
 
-create or replace function public.sword_quota_ok(p_user uuid) returns boolean
+create or replace function public.refuge_quota_ok(p_user uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select count(*) < (private.settings()).sword_uses_per_day
+  select count(*) < (private.settings()).refuge_uses_per_day
   from public.prayer_requests where requester_id = p_user and created_at > now() - interval '24 hours'
 $$;
 
