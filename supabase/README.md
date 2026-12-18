@@ -7,6 +7,8 @@
 - `migrations/20261218020000_health_consent_private_settings.sql`: re-points the three consent functions at `private.settings()`, because the private-helpers migration drops `public.settings()`. Apply right after `20261218010000_private_helpers.sql`, never before it.
 - Live project migration history: the V1 schema was applied without a history row, so before using `supabase db push` run `supabase migration repair --status applied 20261212000000` once.
 - `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, each migration in order, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 74 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion, Refuge quota and storage). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 74 pass as of 2026-12-18. `tests/test_health_consent.sql` (stub, every migration in order, then this file on a fresh database): 15 consent checks.
+- `migrations/20261218040000_refuge_limit_and_quota.sql` + `tests/test_refuge.sql` (13 checks, fresh DB after the stub and every migration): Refuge limit 5 a day (decided by Jake 2026-12-18) `my_refuge_quota()` (uses left, limit, when the next use frees up) for the app, and `refuge_begin()` (service role) which claims a use atomically so parallel submissions can't pass the limit. Apply after the Wall topics migration.
+- `seed/refuge_passages.json`: the starter Refuge Scripture library, 95 verbatim WEB passages tagged by struggle. Built by `scripts/build-refuge-passages.py`, loaded with embeddings by `npm run seed:scripture` (see SETUP.md).
 - `migrations/20261218030000_wall_topics.sql` + `tests/test_wall_topics.sql` (14 checks, run on a fresh DB after the stub and every migration in order): topics on Wall posts, see below. Apply after `20261218020000_health_consent_private_settings.sql`.
 - `migrations/20261218050000_ping_push.sql` + `tests/test_ping_push.sql` (29 checks, fresh DB after the stub and every migration): push notifications for pings, see "Ping pushes" below. Apply after the Wall topics migration (and after the Refuge thread's 20261218040000 if present).
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
@@ -33,7 +35,7 @@ profiles, push_tokens (Expo), health_data_consents, app_settings (all tunables),
 - **Account deletion**: `profiles.keep_wall_posts_on_delete` false (default) deletes their posts; true keeps live posts with the anonymous label and no link to any account.
 - **Pings**: 3 to 5 per batch, 3-minute window, closes at 2 accepts (row lock prevents overshoot), up to 5 batches, nobody pinged twice, requester never pinged, one open ping per intercessor, least-recently-pinged first. `rollover_pings()` every 15s via pg_cron. Blocks don't apply to pings (spec).
 - **Crisis**: a crisis-flagged request gets 911/988 only and `request_intercessors` refuses it (`crisis_hotline_only`).
-- **Caps**: 20 Refuge uses/day (`refuge_quota_ok()`), 3 intercessor requests/day.
+- **Caps**: 5 Refuge uses per rolling 24h (`refuge_quota_ok()`), 3 intercessor requests/day.
 - **Retention**: removed posts, closed reports and moderation log kept 12 months; author-deleted posts purged after 30 days (daily cron).
 - `enforce_subscription` flag (off for the founding cohort) gates pinging on trial/RevenueCat entitlement.
 
@@ -46,7 +48,7 @@ profiles, push_tokens (Expo), health_data_consents, app_settings (all tunables),
 - Push text never includes the request summary (lock screens). The app shows the summary after the tap.
 
 ## Edge Functions this assumes
-- `refuge`: audio → transcription → crisis check → embed → `match_scriptures()` → Claude Haiku 5.5 → insert `prayer_requests` + `prayer_request_scriptures`, then delete the audio.
+- `refuge` (built, `functions/refuge/`): sign-in → not banned, `has_health_consent()`, `refuge_begin()` claims a use (released if anything fails) → voice: download, transcribe, delete the audio → crisis check (keyword screen OR triage model, which also picks the struggle; triage unreachable = crisis) → embed → `match_scriptures()` (struggle first, then whole library) → prayer under 150 words, checked for verbatim quotes and retried once, hand-written fallback prayer if it still fails → fill in the claimed `prayer_requests` row (with an AI-drafted `share_summary` the member approves before pinging; none for crisis) + `prayer_request_scriptures`. All AI calls go through OpenRouter (`OPENROUTER_API_KEY`). Unit tests: `deno test supabase/functions/refuge/`.
 - `wall-post`: crisis check + moderation endpoint + word/link list → `create_wall_post()`; clear rule breaks are refused and never stored.
 - `send-push`: drains `private.push_outbox` to the Expo push service (see "Ping pushes"). Deploy with `--no-verify-jwt`; it checks the `x-push-secret` header instead.
 - `moderation-reminders`: every minute, `claim_moderation_reminders()` → Expo push to moderators.

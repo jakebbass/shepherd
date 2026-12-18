@@ -37,6 +37,12 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-apple-authentication',
     [
+      'expo-audio',
+      {
+        microphonePermission: 'Shepherd uses the microphone only when you record a burden in Refuge.',
+      },
+    ],
+    [
       'expo-notifications',
       {
         color: '#D97706',

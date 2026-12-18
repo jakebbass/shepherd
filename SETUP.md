@@ -95,7 +95,32 @@ everywhere below.
 6. To test: two phones with development builds, both signed in. On phone B, Prayer Room > Available to Pray ON.
    On phone A, use Refuge and tap Ping Intercessors. Phone B should get "Prayer Request Received" within a few seconds.
 
-## 7. Run it on your phone
+## 7. Refuge: AI keys, the Edge Function and the Scripture library
+
+Refuge uses one **OpenRouter** key for everything: voice transcription (`openai/gpt-4o-mini-transcribe`),
+embeddings (`openai/text-embedding-3-small`) and the prayer (`anthropic/claude-haiku-5.5`).
+
+1. **Key as a Supabase secret.** Supabase > Edge Functions > Secrets > add `OPENROUTER_API_KEY`.
+   (A GitHub repo secret is only visible to GitHub Actions; the Edge Function can't read it.)
+   Optional: in OpenRouter > Settings > Privacy, turn off providers that may train on inputs. The function
+   already asks OpenRouter to skip them (`data_collection: deny`).
+2. **Database.** Paste `supabase/migrations/20261218040000_refuge_limit_and_quota.sql` into the SQL editor and run it.
+3. **Deploy the function.**
+   ```bash
+   npx supabase login
+   npx supabase functions deploy refuge --no-verify-jwt --project-ref ozoifwyslrtyfucerfkv
+   ```
+   `--no-verify-jwt` is intentional: the function checks the member's sign-in itself (works with Supabase's
+   new signing keys), then health-data consent and the 5-a-day limit, before it touches anything.
+4. **Load the Scripture library** (the live library starts empty, and Refuge can't answer without it). Add
+   `SUPABASE_SERVICE_ROLE_KEY` (Project Settings > API Keys > secret key) and `OPENROUTER_API_KEY` to
+   `.env.local`, then run `npm run seed:scripture`. It loads 95 WEB passages tagged by struggle from
+   `supabase/seed/refuge_passages.json`. Re-run it after editing that list. To retire a passage without
+   deleting it: `update scripture_passages set is_active = false where reference = '...';`
+5. **Switch the prayer model** for the side-by-side test: add the secret `REFUGE_PRAYER_MODEL`
+   (for example `openai/gpt-6-luna`). Each saved request records the model in `prayer_requests.model`.
+
+## 8. Run it on your phone
 
 Sign-in with Apple/Google and push need a **development build** (Expo Go can't load these native modules):
 
@@ -107,8 +132,10 @@ npx expo start --dev-client
 Install the build from the link EAS gives you, open it, and scan the QR code from `expo start`.
 Email-code sign-in also works in the iOS simulator / Android emulator with the same development build.
 
-## 8. Before launch (not needed to test)
+## 9. Before launch (not needed to test)
 
 - Publish the Terms, Community Guidelines, Privacy Policy and **Consumer Health Data Privacy Policy** at real
   URLs and replace the placeholders in `src/lib/legal.ts`.
+- Name OpenRouter (and the model providers it routes to) as processors in the Privacy Policy and Consumer
+  Health Data Privacy Policy: Refuge burdens and voice notes pass through them.
 - Supabase > Authentication > URL Configuration: nothing needed for native sign-in today.
