@@ -71,4 +71,13 @@ reset role;
 set role anon;
 select pg_temp.fails($$select * from my_refuge_quota()$$, 'permission denied', 'signed-out callers cannot use my_refuge_quota');
 reset role;
+-- Scripture library (20261218060000)
+select pg_temp.ok((select count(*) from scripture_passages where is_active and vetted_at is not null) = 95,
+  '95 approved passages are active and marked vetted');
+select pg_temp.ok((select count(*) from passage_struggles) = 98, 'every passage is tagged with its struggles');
+select pg_temp.ok(not exists (select 1 from struggles s where not exists (
+  select 1 from passage_struggles ps where ps.struggle_slug = s.slug) and s.slug <> 'demo_hidden'),
+  'every struggle has at least one passage');
+select pg_temp.ok((select content from scripture_passages where reference = 'Psalm 46:1-2') like 'God is our refuge and strength, a very present help in trouble.%',
+  'verse text is verbatim WEB');
 \echo 'test_refuge.sql: all checks passed'

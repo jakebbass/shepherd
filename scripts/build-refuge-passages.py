@@ -7,8 +7,14 @@ copied verbatim from the World English Bible (public domain), from the
     npm pack world-english-bible@1.0.1 && tar xzf world-english-bible-1.0.1.tgz
     python3 scripts/build-refuge-passages.py package/json supabase/seed/refuge_passages.json
 
-To add, remove or retag a passage, edit LIB, re-run this, then run
-`npm run seed:scripture` to load it into Supabase.
+To add, remove or retag a passage: edit LIB, re-run this, then regenerate the
+SQL as a new migration:
+
+    python3 scripts/build-refuge-passages.py package/json supabase/seed/refuge_passages.json \
+        supabase/migrations/<timestamp>_refuge_scripture_library.sql
+
+The SQL is safe to re-run (upserts on book/chapter/verses). New passages get embeddings from the `refuge` Edge Function
+(POST {"warm": true}), which holds the OpenRouter key.
 """
 import json, re, sys
 SRC = sys.argv[1]
@@ -59,5 +65,12 @@ for ref, slugs in by_ref.items():
     out.append({"reference": ref, "book_order": order, "chapter": ch, "verse_start": vs, "verse_end": ve,
                 "content": ' '.join(parts), "struggles": slugs})
 json.dump(out, open(sys.argv[2], 'w'), indent=2, ensure_ascii=False)
-print(len(out), 'passages'); 
-for p in out: print(p['reference'], '|', p['content'][:400])
+print(len(out), 'passages')
+
+if len(sys.argv) > 3:
+    head = open(__file__.replace('build-refuge-passages.py', 'refuge-library-sql-header.sql')).read()
+    q = lambda s: "'" + s.replace("'", "''") + "'"
+    rows = ",\n".join(f"  ({p['book_order']}, {p['chapter']}, {p['verse_start']}, {p['verse_end']}, {q(p['reference'])}, {q(p['content'])})" for p in out)
+    tags = ",\n".join(f"  ({q(p['reference'])}, {q(s)})" for p in out for s in p['struggles'])
+    open(sys.argv[3], 'w').write(head.replace('{ROWS}', rows).replace('{TAGS}', tags))
+    print('wrote', sys.argv[3])

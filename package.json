@@ -46,8 +46,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
-    "seed:scripture": "node --env-file-if-exists=.env.local scripts/seed-scripture.mjs"
+    "lint": "expo lint"
   },
   "private": true
 }
