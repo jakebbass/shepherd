@@ -1,0 +1,159 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { Body, Button, ErrorText, Field, Screen, Small, Title } from '@/components/ui';
+import { colors, radius, spacing } from '@/constants/theme';
+import {
+  appleSignInAvailable,
+  friendlyAuthError,
+  googleSignInConfigured,
+  sendEmailCode,
+  SignInCancelled,
+  signInWithApple,
+  signInWithGoogle,
+  verifyEmailCode,
+} from '@/lib/auth';
+import { missingEnv } from '@/lib/env';
+import { useSession } from '@/providers/session';
+
+type Busy = null | 'apple' | 'google' | 'send' | 'verify';
+
+export default function SignIn() {
+  const { setSuggestedFirstName } = useSession();
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  const [busy, setBusy] = useState<Busy>(null);
+  const [error, setError] = useState<string>();
+  const [email, setEmail] = useState('');
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+
+  useEffect(() => {
+    appleSignInAvailable().then(setAppleAvailable);
+  }, []);
+
+  async function run(kind: Busy, fn: () => Promise<unknown>) {
+    setBusy(kind);
+    setError(undefined);
+    try {
+      await fn();
+    } catch (e) {
+      if (!(e instanceof SignInCancelled)) setError(friendlyAuthError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const emailValid = /^\S+@\S+\.\S+$/.test(email.trim());
+
+  if (missingEnv.length) {
+    return (
+      <Screen>
+        <Title>Setup needed</Title>
+        <Body muted>
+          Shepherd can’t reach Supabase yet. Copy .env.example to .env.local, fill in {missingEnv.join(', ')}, then
+          restart with `npx expo start --clear`.
+        </Body>
+      </Screen>
+    );
+  }
+
+  if (codeSentTo) {
+    return (
+      <Screen
+        footer={
+          <>
+            <ErrorText>{error}</ErrorText>
+            <Button
+              label="Continue"
+              loading={busy === 'verify'}
+              disabled={code.trim().length < 6}
+              onPress={() => run('verify', () => verifyEmailCode(codeSentTo, code))}
+            />
+            <Button label="Send a new code" variant="ghost" disabled={!!busy} onPress={() => run('send', () => sendEmailCode(codeSentTo))} />
+            <Button label="Use a different email" variant="ghost" disabled={!!busy} onPress={() => { setCodeSentTo(null); setCode(''); setError(undefined); }} />
+          </>
+        }>
+        <Title>Check your email</Title>
+        <Body muted>We sent a code to {codeSentTo}. Enter it below to continue.</Body>
+        <Field
+          label="Code"
+          value={code}
+          onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
+          keyboardType="number-pad"
+          textContentType="oneTimeCode"
+          autoComplete="one-time-code"
+          maxLength={10}
+          autoFocus
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <View style={{ flex: 1, justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.xl }}>
+        <Ionicons name="shield-half-outline" size={44} color={colors.accent} accessibilityElementsHidden />
+        <Title>Shepherd</Title>
+        <Body muted>Scripture, prayer and a family of intercessors, whenever the battle comes.</Body>
+      </View>
+
+      <View style={{ gap: spacing.sm }}>
+        {appleAvailable ? (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+            cornerRadius={radius.md}
+            style={{ height: 52, opacity: busy ? 0.5 : 1 }}
+            onPress={() => {
+              if (busy) return;
+              run('apple', async () => setSuggestedFirstName((await signInWithApple()).suggestedFirstName));
+            }}
+          />
+        ) : null}
+
+        {googleSignInConfigured() ? (
+          <Button
+            label="Continue with Google"
+            variant="secondary"
+            icon={<Ionicons name="logo-google" size={18} color={colors.text} />}
+            loading={busy === 'google'}
+            disabled={!!busy}
+            onPress={() => run('google', async () => setSuggestedFirstName((await signInWithGoogle()).suggestedFirstName))}
+          />
+        ) : null}
+
+        <Small muted style={{ textAlign: 'center', marginVertical: spacing.sm }}>or use your email</Small>
+
+        <Field
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+        />
+        <Button
+          label="Email me a code"
+          variant="secondary"
+          loading={busy === 'send'}
+          disabled={!emailValid || !!busy}
+          onPress={() =>
+            run('send', async () => {
+              await sendEmailCode(email);
+              setCodeSentTo(email.trim().toLowerCase());
+            })
+          }
+        />
+        <ErrorText>{error}</ErrorText>
+        <Small muted style={{ textAlign: 'center' }}>
+          By continuing you agree to review our Terms and Community Guidelines next.
+        </Small>
+      </View>
+    </Screen>
+  );
+}

@@ -1,0 +1,58 @@
+-- Behaviour tests for 20261212010000_health_data_consent.sql.
+-- Run after the stub + both migrations (on a fresh database, not after test_v1.sql).
+\set ON_ERROR_STOP 1
+\set QUIET 1
+create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', u::text, false); execute 'set role authenticated'; end $$;
+create or replace function pg_temp.as_service() returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', '', false); execute 'set role service_role'; end $$;
+create or replace function pg_temp.ok(cond boolean, label text) returns void language plpgsql as $$
+begin if cond then raise notice 'PASS  %', label; else raise exception 'FAIL  %', label; end if; end $$;
+create or replace function pg_temp.fails(sql text, expect text, label text) returns void language plpgsql as $$
+begin
+  begin execute sql; exception when others then
+    if sqlerrm ilike '%'||expect||'%' then raise notice 'PASS  % (%)', label, sqlerrm; return; end if;
+    raise exception 'FAIL  % — wrong error: %', label, sqlerrm;
+  end;
+  raise exception 'FAIL  % — no error', label;
+end $$;
+
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000a2');
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.ok(not public.has_health_consent(), 'no consent before granting');
+select public.grant_health_consent();
+select pg_temp.ok(public.has_health_consent(), 'consent active after granting');
+select public.grant_health_consent();
+select pg_temp.ok((select count(*) from public.health_data_consents) = 1, 'granting twice keeps one row');
+select pg_temp.fails($$insert into public.health_data_consents (user_id, consent_version) values (auth.uid(), 1)$$,
+                     'permission denied', 'members cannot insert consent rows directly');
+select pg_temp.fails($$update public.health_data_consents set granted_at = now() - interval '1 year'$$,
+                     'permission denied', 'members cannot backdate consent');
+select pg_temp.ok(not public.has_health_consent('00000000-0000-0000-0000-0000000000a2'),
+                  'a member cannot check someone else');
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.ok((select count(*) from public.health_data_consents) = 0, 'members cannot see others'' consents');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+
+select public.withdraw_health_consent();
+select pg_temp.ok(not public.has_health_consent(), 'withdrawal turns consent off');
+select pg_temp.ok((select count(*) from public.health_data_consents where withdrawn_at is not null) = 1,
+                  'withdrawal is kept on record');
+select public.withdraw_health_consent();
+select public.grant_health_consent();
+select pg_temp.ok(public.has_health_consent(), 'consent can be given again');
+
+select pg_temp.as_service();
+select pg_temp.ok(public.has_health_consent('00000000-0000-0000-0000-0000000000a1'), 'service role can check a member');
+select pg_temp.ok(not public.has_health_consent('00000000-0000-0000-0000-0000000000a2'), 'service role sees no consent for a2');
+reset role;
+update public.app_settings set health_consent_version = 2;
+select pg_temp.as_service();
+select pg_temp.ok(not public.has_health_consent('00000000-0000-0000-0000-0000000000a1'), 'new wording needs fresh consent');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select public.grant_health_consent();
+select pg_temp.ok(public.has_health_consent(), 'renewed consent at version 2');
+select pg_temp.ok((select count(*) from public.health_data_consents where withdrawn_at is null and consent_version = 2) = 1,
+                  'old version closed, one active row');

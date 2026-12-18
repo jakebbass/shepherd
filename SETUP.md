@@ -1,0 +1,96 @@
+# Shepherd: setup only you can do
+
+Everything below needs your accounts. Steps are in order; each one says where to click.
+Nothing here needs code changes. Keys go in `.env.local`, which git ignores.
+
+## 0. Decide the bundle ID (5 minutes, do this first)
+
+`app.config.ts` uses **`com.chosebyjesus.shepherd`** for iOS and Android. This is a guess based on the
+support email domain. It can't be changed once the app exists in App Store Connect / Play Console.
+If you want another, change both `bundleIdentifier` and `package` in `app.config.ts` and use that value
+everywhere below.
+
+## 1. Expo / EAS (free)
+
+1. Create an account at expo.dev if you don't have one.
+2. In this folder: `npm install`, then `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
+3. Copy the **Project ID** it prints (also on expo.dev > your project) into `.env.local` as `EAS_PROJECT_ID`.
+   Push tokens don't work without it.
+
+## 2. Supabase keys (2 minutes)
+
+1. `cp .env.example .env.local`
+2. Supabase dashboard > Project Settings > API Keys. Copy the **publishable** key (`sb_publishable_...`;
+   the legacy `anon` key also works) into `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+   **Never** use the `service_role` / secret key in the app.
+
+## 3. Email one-time code (5 minutes)
+
+1. Supabase > Authentication > Sign In / Providers > **Email**: make sure it is enabled.
+2. Supabase > Authentication > Emails > Templates > **Magic Link**: replace the body so it shows the code, e.g.
+   ```html
+   <h2>Your Shepherd sign-in code</h2>
+   <p>Enter this code in the app: <strong>{{ .Token }}</strong></p>
+   <p>If you didn't ask for this, you can ignore this email.</p>
+   ```
+   Do the same for the **Confirm signup** template (first-time sign-ups get that one).
+3. Before launch: Authentication > Emails > SMTP Settings. Supabase's built-in email is limited to a few
+   messages an hour. Add a real sender (Resend, Postmark, SES...) using an address at your domain.
+
+## 4. Sign in with Apple (needs the Apple Developer Program, $99/yr)
+
+1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > **+** > App IDs > App.
+   Bundle ID: `com.chosebyjesus.shepherd` (or your choice from step 0). Tick **Sign in with Apple**. Save.
+   (EAS can also create this for you on the first `eas build`; still tick the capability.)
+2. Supabase > Authentication > Sign In / Providers > **Apple**: enable it, and put the bundle ID in
+   **Client IDs**. Leave the secret key empty: native iOS sign-in doesn't need one.
+3. Apple sign-in only works on a real iPhone in a development build (not the simulator, not Expo Go).
+
+## 5. Google sign-in (Google Cloud, free)
+
+1. console.cloud.google.com > create a project "Shepherd".
+2. APIs & Services > **OAuth consent screen**: External, app name Shepherd, support email, add the
+   scopes `email`, `profile`, `openid`. Add yourself as a test user until you publish.
+3. APIs & Services > Credentials > **Create credentials > OAuth client ID**, three times:
+   - **Web application** (name "Supabase"). Copy its Client ID and Client secret.
+   - **iOS**, bundle ID from step 0. Copy its Client ID and its **iOS URL scheme**
+     (`com.googleusercontent.apps....`).
+   - **Android**, package name from step 0, and the SHA-1 fingerprint of your signing key. Get it with
+     `npx eas-cli@latest credentials` (Android > your build profile > Keystore). Add one Android client per
+     fingerprint (development and production).
+4. `.env.local`:
+   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` = the Web client ID
+   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` = the iOS client ID
+   - `GOOGLE_IOS_URL_SCHEME` = the iOS URL scheme
+5. Supabase > Authentication > Sign In / Providers > **Google**: enable it.
+   - **Client IDs**: the Web client ID **first**, then the iOS and Android client IDs, comma-separated.
+   - **Client Secret**: the Web client's secret.
+   - Turn **Skip nonce checks** ON (the free Google Sign-In library can't send a nonce on iOS).
+
+## 6. Push notifications
+
+- **iOS**: nothing to do by hand. On the first `eas build --platform ios`, say yes when EAS offers to
+  create a push key (APNs).
+- **Android**: Firebase console > create a project > add an Android app with the package name from step 0 >
+  download `google-services.json`. Then expo.dev > your project > Credentials > Android > FCM V1 >
+  upload a Firebase **service account key** (Firebase > Project settings > Service accounts > Generate new
+  private key). Don't commit either file. Tell Claude when you have `google-services.json`, and it will
+  wire it into `app.config.ts` through an EAS secret.
+
+## 7. Run it on your phone
+
+Sign-in with Apple/Google and push need a **development build** (Expo Go can't load these native modules):
+
+```bash
+npx eas-cli@latest build --profile development --platform ios   # or android
+npx expo start --dev-client
+```
+
+Install the build from the link EAS gives you, open it, and scan the QR code from `expo start`.
+Email-code sign-in also works in the iOS simulator / Android emulator with the same development build.
+
+## 8. Before launch (not needed to test)
+
+- Publish the Terms, Community Guidelines, Privacy Policy and **Consumer Health Data Privacy Policy** at real
+  URLs and replace the placeholders in `src/lib/legal.ts`.
+- Supabase > Authentication > URL Configuration: nothing needed for native sign-in today.
