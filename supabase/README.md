@@ -2,6 +2,7 @@
 
 - `migrations/20261212000000_v1_schema.sql`: the V1 schema migration (apply with `supabase db push` or the Supabase migration tools).
 - `migrations/20261218000000_rename_sword_to_refuge.sql`: renames the Sword feature to Refuge (Psalm 46:1): `refuge_uses_per_day`, `refuge_quota_ok()`, bucket `refuge-audio` and its policies. Delete the empty `sword-audio` bucket in the dashboard afterwards (Supabase blocks deleting buckets from SQL).
+- `migrations/20261218010000_private_helpers.sql`: moves the RLS helpers `settings()`, `is_blocked_between()` and `can_see_post()` into a `private` schema that the Data API doesn't expose. Apply after the Refuge rename.
 - `tests/test_v1.sql` (run: `psql -f tests/supabase_stub.sql`, each migration in order, then `psql -f tests/test_v1.sql` on a scratch Postgres 16 + pgvector; do not run against Supabase): 74 behaviour checks (anonymity, ping engine, Wall cap, Amens, reports, strikes, blocks, account deletion, Refuge quota and storage). `tests/supabase_stub.sql` fakes the bits of Supabase needed to run them on plain Postgres 16 + pgvector. All 74 pass as of 2026-12-18.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
