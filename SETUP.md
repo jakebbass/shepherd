@@ -1,7 +1,7 @@
 # Shepherd: setup only you can do
 
 Everything below needs your accounts. Steps are in order; each one says where to click.
-Nothing here needs code changes. Keys go in `.env.local`, which git ignores.
+Nothing here needs code changes. Public IDs (Supabase URL, Google client IDs) are already in `.env`, which is committed. Keys go in `.env.local`, which git ignores.
 
 ## 0. Decide the bundle ID (5 minutes, do this first)
 
@@ -58,12 +58,12 @@ everywhere below.
    - **Android**, package name from step 0, and the SHA-1 fingerprint of your signing key. Get it with
      `npx eas-cli@latest credentials` (Android > your build profile > Keystore). Add one Android client per
      fingerprint (development and production).
-4. `.env.local`:
-   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` = the Web client ID
-   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` = the iOS client ID
-   - `GOOGLE_IOS_URL_SCHEME` = the iOS URL scheme
+4. Done (Dec 18): the Web client ID, iOS client ID and iOS URL scheme are in `.env`. If you ever create new
+   clients, update them there.
 5. Supabase > Authentication > Sign In / Providers > **Google**: enable it.
    - **Client IDs**: the Web client ID **first**, then the iOS and Android client IDs, comma-separated.
+     Paste this now (add the Android ID at the end once it exists):
+     `847127743121-vk4tuvhqivk7l5prvei0p7f60bca2vcs.apps.googleusercontent.com,847127743121-ognt9f4udjggvsvu1os6gv48tai1379l.apps.googleusercontent.com`
    - **Client Secret**: the Web client's secret.
    - Turn **Skip nonce checks** ON (the free Google Sign-In library can't send a nonce on iOS).
 
