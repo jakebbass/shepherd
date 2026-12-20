@@ -27,15 +27,18 @@ everywhere below.
 ## 3. Email one-time code (5 minutes)
 
 1. Supabase > Authentication > Sign In / Providers > **Email**: make sure it is enabled.
-2. Supabase > Authentication > Emails > Templates > **Magic Link**: replace the body so it shows the code, e.g.
+2. **Custom SMTP first.** On the free plan the email templates stay locked until a custom sender is set
+   (Authentication > SMTP Settings). Resend's free plan works: host `smtp.resend.com`, port `465`, username
+   `resend`, password = a Resend API key, sender `onboarding@resend.dev` (that test sender only mails your own
+   Resend account address; verify chosebyjesus.com in Resend before others can sign in). Done Dec 20.
+3. Supabase > Authentication > Emails > Templates > **Magic Link**: replace the body so it shows the code, e.g.
    ```html
    <h2>Your Shepherd sign-in code</h2>
    <p>Enter this code in the app: <strong>{{ .Token }}</strong></p>
    <p>If you didn't ask for this, you can ignore this email.</p>
    ```
    Do the same for the **Confirm signup** template (first-time sign-ups get that one).
-3. Before launch: Authentication > Emails > SMTP Settings. Supabase's built-in email is limited to a few
-   messages an hour. Add a real sender (Resend, Postmark, SES...) using an address at your domain.
+4. Before launch: send from an address at your own domain (verify it with the SMTP provider).
 
 ## 4. Sign in with Apple (needs the Apple Developer Program, $99/yr)
 
@@ -232,6 +235,36 @@ npx expo start --dev-client
 
 Install the build from the link EAS gives you, open it, and scan the QR code from `expo start`.
 Email-code sign-in also works in the iOS simulator / Android emulator with the same development build.
+
+## 8b. Run it in the iOS Simulator on a Mac (no Apple developer account needed)
+
+Email-code sign-in and every screen work. Apple/Google sign-in, purchases and push don't in the Simulator.
+
+1. Install **Xcode** from the App Store, open it once, accept the license and install the iOS platform.
+   Then: `sudo xcode-select -s /Applications/Xcode.app`. Install CocoaPods with `brew install cocoapods`
+   (the `gem` install Expo offers often fails).
+2. `git clone https://github.com/jakebbass/shepherd.git`, `cd shepherd`, `npm install`, and put
+   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...` in `.env.local` (step 2).
+3. Generate the native project: `npx expo prebuild -p ios` (re-run with `--clean` after a native package changes).
+4. Start the JavaScript server and leave it running: `npx expo start --dev-client`.
+5. In Xcode, **File > Open** `ios/Shepherd.xcworkspace` (not the `shepherd` folder or the `.xcodeproj`),
+   pick the **Shepherd** scheme and an iPhone **Simulator** at the top, and press **Run**. The first build
+   takes about 10 minutes. No signing is needed for the Simulator.
+
+Known problems (Dec 20, latest Xcode + Expo SDK 58):
+- `npx expo run:ios` can misread Xcode's device list, treat the Simulator as a real phone and stop with
+  "No code signing certificates are available". Use step 5 instead, or build from Terminal:
+  ```bash
+  xcrun simctl list devices available        # pick a name, e.g. "iPhone 17 Pro"
+  xcodebuild -workspace ios/Shepherd.xcworkspace -scheme Shepherd -configuration Debug \
+    -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath ios/build
+  xcrun simctl boot "iPhone 17 Pro"; open -a Simulator
+  xcrun simctl install booted ios/build/Build/Products/Debug-iphonesimulator/Shepherd.app
+  xcrun simctl launch booted com.chosebyjesus.shepherd
+  ```
+- If the Simulator window doesn't appear: Xcode > **Open Developer Tool > Simulator**.
+- `react-native-purchases` is pinned to 11.1.x on purpose: 12.x installs on iOS only through Swift Package
+  Manager, so `pod install` fails with "could not find compatible versions for pod PurchasesHybridCommon".
 
 ## 9. Before launch (not needed to test)
 
