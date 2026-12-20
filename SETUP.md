@@ -251,7 +251,7 @@ Email-code sign-in and every screen work. Apple/Google sign-in, purchases and pu
    pick the **Shepherd** scheme and an iPhone **Simulator** at the top, and press **Run**. The first build
    takes about 10 minutes. No signing is needed for the Simulator.
 
-Known problems (Dec 20, Xcode 27 + Expo SDK 58):
+Known problems (Dec 20, latest Xcode + Expo SDK 58):
 - `npx expo run:ios` can misread Xcode's device list, treat the Simulator as a real phone and stop with
   "No code signing certificates are available". Use step 5 instead, or build from Terminal:
   ```bash
