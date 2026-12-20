@@ -80,4 +80,7 @@ Deno.test('webhook secret check', () => {
   assertEquals(sameSecret('Bearer s3cret', 's3cret'), true);
   assertEquals(sameSecret('s3cre', 's3cret'), false);
   assertEquals(sameSecret('anything', ''), false);
+  assertEquals(sameSecret('s3cret', 's3cret\n'), true);
+  assertEquals(sameSecret(' "s3cret" ', 'Bearer s3cret'), true);
+  assertEquals(sameSecret('', '   '), false);
 });

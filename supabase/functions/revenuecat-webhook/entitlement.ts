@@ -82,15 +82,15 @@ export function userIdsFromEvent(event: Record<string, unknown> | undefined): st
   return [...new Set(ids.filter((v): v is string => typeof v === 'string' && UUID.test(v)).map((v) => v.toLowerCase()))];
 }
 
-/** Constant-time compare for the webhook's Authorization header. */
+// Pasted secrets often pick up a trailing newline, spaces or quotes.
+const tidy = (s: string) => s.trim().replace(/^Bearer\s+/i, '').replace(/^["']|["']$/g, '').trim();
+
+/** Constant-time compare for the webhook's Authorization header ("x" or "Bearer x"). */
 export function sameSecret(given: string, expected: string): boolean {
-  if (!expected) return false;
-  const candidates = [given, given.replace(/^Bearer\s+/i, '')];
-  return candidates.some((c) => {
-    const a = new TextEncoder().encode(c);
-    const b = new TextEncoder().encode(expected);
-    let diff = a.length ^ b.length;
-    for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
-    return diff === 0;
-  });
+  const b = new TextEncoder().encode(tidy(expected));
+  if (!b.length) return false;
+  const a = new TextEncoder().encode(tidy(given));
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i];
+  return diff === 0;
 }
