@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Body, Button, Card, Checkbox, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { spacing, useColors } from '@/constants/theme';
 import { guidelinesSummary, links } from '@/lib/legal';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session';
@@ -12,6 +12,7 @@ import { useSession } from '@/providers/session';
 // Step 2 of 3: Terms of Service + Community Guidelines. The server refuses
 // Wall posts until guidelines_version matches app_settings.guidelines_version.
 export default function AgreementsStep() {
+  const colors = useColors();
   const { session, guidelinesVersion, healthConsentAsked, refresh } = useSession();
   const [terms, setTerms] = useState(false);
   const [guidelines, setGuidelines] = useState(false);

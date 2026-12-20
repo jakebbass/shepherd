@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Linking, View } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Field, Screen, Small, Title } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { makeStyles, spacing, useColors } from '@/constants/theme';
 import {
   cancelIntercessorRequest,
   requestIntercessors,
@@ -18,6 +18,7 @@ import { openMembership, useMembership } from '@/providers/membership';
 // Refuge delivery screen ("Ping Intercessors") with the new request's id, and
 // from the requester's push notifications.
 export default function PingTrackerScreen() {
+  const colors = useColors();
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   const { request, loading, error, reload } = useMyRequest(requestId);
 
@@ -124,6 +125,8 @@ function ReviewAndSend({ request, onSent, onCancel }: { request: MyRequest; onSe
 }
 
 function Tracker({ request, onDone }: { request: MyRequest; onDone: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string>();
   const { status, accepted_count: accepted, prayed_count: prayed, batch_count: batches } = request;
@@ -204,6 +207,8 @@ function Tracker({ request, onDone }: { request: MyRequest; onDone: () => void }
 }
 
 function PulsingRing() {
+  const colors = useColors();
+  const styles = useStyles();
   const [pulse] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(
@@ -222,7 +227,7 @@ function PulsingRing() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xl },
   ringWrap: { width: 120, height: 120, alignItems: 'center', justifyContent: 'center' },
   ring: {
@@ -233,4 +238,4 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.accent,
   },
-});
+}));

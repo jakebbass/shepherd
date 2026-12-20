@@ -13,8 +13,9 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'shepherd',
-  userInterfaceStyle: 'dark',
-  backgroundColor: '#0F172A',
+  // Follows the phone's light or dark setting (palettes in src/constants/theme.ts).
+  userInterfaceStyle: 'automatic',
+  backgroundColor: '#1E3504',
   platforms: ['ios', 'android'],
   ios: {
     // GUESS: bundle id, based on the support email domain. Decide before the first EAS build; it cannot change once the app is in App Store Connect.
@@ -26,7 +27,7 @@ const config: ExpoConfig = {
   android: {
     package: 'com.chosebyjesus.shepherd',
     adaptiveIcon: {
-      backgroundColor: '#0F172A',
+      backgroundColor: '#1E3504',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -45,7 +46,7 @@ const config: ExpoConfig = {
     [
       'expo-notifications',
       {
-        color: '#D97706',
+        color: '#5C6B45',
       },
     ],
     // Google needs the reversed iOS client id as a URL scheme. Until it is
@@ -56,7 +57,7 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#0F172A',
+        backgroundColor: '#1E3504',
         image: './assets/images/splash-icon.png',
         imageWidth: 76,
       },

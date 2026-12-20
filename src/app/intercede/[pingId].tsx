@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { CountdownBar, useNow } from '@/components/pings/countdown';
 import { Body, Button, Card, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { makeStyles, spacing, useColors } from '@/constants/theme';
 import {
   acceptPing,
   getMyPings,
@@ -21,6 +21,8 @@ import { supabase } from '@/lib/supabase';
 
 // Screen 5 of the V1 spec: the intercessor's view of one ping.
 export default function IntercedeScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { pingId } = useLocalSearchParams<{ pingId: string }>();
   const [ping, setPing] = useState<MyPing | null>();
   const [busy, setBusy] = useState<'accept' | 'pass' | 'prayed' | 'report'>();
@@ -236,6 +238,7 @@ function ReportLink({
   busy: boolean;
   onReport: (reason: ReportReason) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={{ gap: spacing.sm }}>
       <Pressable accessibilityRole="button" onPress={onToggle}>
@@ -262,7 +265,7 @@ function ReportLink({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scripture: { fontSize: 17, lineHeight: 28 },
   reason: { paddingVertical: spacing.sm, borderTopWidth: 1, borderColor: colors.border },
-});
+}));

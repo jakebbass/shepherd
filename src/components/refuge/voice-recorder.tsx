@@ -9,11 +9,11 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Body, Button, Small } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { makeStyles, radius, spacing, useColors } from '@/constants/theme';
 
 const MAX_SECONDS = 180; // GUESS: 3 minutes is plenty for a burden, and caps transcription cost
 
@@ -31,6 +31,8 @@ type Props = {
 // Idle ("Tap to speak your burden...") → Recording (level bars, timer, Stop & Review)
 // → Review (playback, Re-record, Submit). V1 spec, Screen 2.
 export function VoiceRecorder({ onSubmit, busy }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const [uri, setUri] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const [levels, setLevels] = useState<number[]>([]);
@@ -119,6 +121,8 @@ export function VoiceRecorder({ onSubmit, busy }: Props) {
 }
 
 function Review({ uri, onRerecord, onSubmit, busy }: { uri: string; onRerecord: () => void; onSubmit: () => void; busy?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const player = useAudioPlayer(uri);
   const status = useAudioPlayerStatus(player);
   const progress = status.duration ? Math.min(1, status.currentTime / status.duration) : 0;
@@ -152,7 +156,7 @@ function Review({ uri, onRerecord, onSubmit, busy }: { uri: string; onRerecord: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   mic: {
     width: 132,
@@ -175,4 +179,4 @@ const styles = StyleSheet.create({
   },
   track: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   trackFill: { height: 6, backgroundColor: colors.accent },
-});
+}));

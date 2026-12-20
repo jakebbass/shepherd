@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { makeStyles, radius, spacing, useColors } from '@/constants/theme';
 import { links } from '@/lib/legal';
 import { buy, getPlans, purchasesAvailable, restore, type Plan } from '@/lib/purchases';
 import { useMembership } from '@/providers/membership';
@@ -20,6 +20,8 @@ const BENEFITS = [
 ];
 
 export default function MembershipScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { hasAccess, server, refresh } = useMembership();
   const [plans, setPlans] = useState<Plan[] | null>(purchasesAvailable ? null : []);
   const [selected, setSelected] = useState<'monthly' | 'annual'>('annual');
@@ -163,6 +165,8 @@ export default function MembershipScreen() {
 }
 
 function PlanCard({ plan, selected, badge, onPress }: { plan: Plan; selected: boolean; badge?: string; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const per = plan.kind === 'annual' ? 'year' : 'month';
   return (
     <Pressable
@@ -184,7 +188,7 @@ function PlanCard({ plan, selected, badge, onPress }: { plan: Plan; selected: bo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   plan: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -198,4 +202,4 @@ const styles = StyleSheet.create({
   planSelected: { borderColor: colors.accent, borderWidth: 2 },
   badge: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg, justifyContent: 'center' },
-});
+}));

@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { Linking, Pressable } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Screen, Small, Title } from '@/components/ui';
-import { colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { links } from '@/lib/legal';
 import { noticeText } from '@/lib/wall';
 import { useSession } from '@/providers/session';
 
 // Moderation spec S7: shown instead of the app once an account is banned.
 export default function BannedScreen() {
+  const colors = useColors();
   const { signOut } = useSession();
   const [error, setError] = useState<string>();
   return (

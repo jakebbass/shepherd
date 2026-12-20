@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
-import { colors, radius, spacing, type } from '@/constants/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/constants/theme';
 import { categoryLabel, timeAgo, type WallPost } from '@/lib/wall';
 
 // V1 spec Post Card: author tag, category pill, relative time, plain body,
@@ -17,6 +17,8 @@ export const PostCard = memo(function PostCard({
   onAmen: (post: WallPost) => void;
   onMenu: (post: WallPost) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const amens = post.amen_count === 1 ? '1 Amen' : `${post.amen_count} Amens`;
   return (
     <Animated.View exiting={FadeOut.duration(350)} style={styles.card}>
@@ -62,7 +64,7 @@ export const PostCard = memo(function PostCard({
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   author: { ...type.small, color: colors.text, fontWeight: '600' },
@@ -95,4 +97,4 @@ const styles = StyleSheet.create({
   },
   amenOn: { backgroundColor: colors.accent },
   amenText: { fontSize: 14, fontWeight: '600', color: colors.accent },
-});
+}));

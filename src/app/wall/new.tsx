@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, Switch, TextInput, View } from 'react-native';
 
 import { ChipRow, ChipWrap } from '@/components/wall/chips';
 import { Body, Button, Card, ErrorText, Heading, Screen, Small } from '@/components/ui';
-import { colors, radius, spacing, type } from '@/constants/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/constants/theme';
 import { links } from '@/lib/legal';
 import {
   CATEGORIES,
@@ -28,6 +28,8 @@ const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 // `wall-post` Edge Function runs the pre-post check; this screen only shows
 // what it decided. Refuge's "Share to Wall" opens it with sourceRequestId.
 export default function NewPostScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { sourceRequestId } = useLocalSearchParams<{ sourceRequestId?: string }>();
   const { profile } = useSession();
   const { refresh: refreshMembership } = useMembership();
@@ -179,6 +181,7 @@ export default function NewPostScreen() {
 
 // Shown when the post may mention self-harm (spec S6): care, not a violation.
 function CareCard() {
+  const colors = useColors();
   return (
     <Card style={{ borderWidth: 1, borderColor: colors.danger, gap: spacing.md }}>
       <Body>
@@ -196,7 +199,7 @@ function CareCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   input: {
     ...type.body,
@@ -212,4 +215,4 @@ const styles = StyleSheet.create({
   },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-});
+}));

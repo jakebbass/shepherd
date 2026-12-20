@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Small } from '@/components/ui';
-import { colors, radius } from '@/constants/theme';
+import { makeStyles, radius } from '@/constants/theme';
 
 /** Current time, ticking every `ms` while mounted. */
 export function useNow(ms = 1000) {
@@ -21,6 +21,7 @@ export function formatRemaining(ms: number) {
 
 /** The 3-minute bar on a ping. Empties as the window closes. */
 export function CountdownBar({ startedAt, endsAt }: { startedAt: string; endsAt: string }) {
+  const styles = useStyles();
   const now = useNow();
   const start = Date.parse(startedAt);
   const end = Date.parse(endsAt);
@@ -40,7 +41,7 @@ export function CountdownBar({ startedAt, endsAt }: { startedAt: string; endsAt:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   track: { height: 6, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: colors.accent, borderRadius: radius.pill },
-});
+}));

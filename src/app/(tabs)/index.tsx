@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,7 +10,7 @@ import { PostCard } from '@/components/wall/post-card';
 import { BlockConfirm, PostMenu, ReportSheet } from '@/components/wall/safety-sheets';
 import { Toast, useToast } from '@/components/wall/toast';
 import { Body, Button, Card, Small } from '@/components/ui';
-import { colors, radius, spacing, type } from '@/constants/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/constants/theme';
 import { links } from '@/lib/legal';
 import {
   blockAuthor,
@@ -41,6 +41,8 @@ const ALL_TOPICS = '__all';
 // V1 spec Screen 1: calm, text-first feed. Category pills, an optional topic
 // filter (Jake, 2026-12-18), Amen only, 2 posts per rolling 24 hours.
 export default function WallScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { session } = useSession();
   const { requireAccess } = useMembership();
   const userId = session?.user.id;
@@ -300,6 +302,7 @@ export default function WallScreen() {
 }
 
 function LimitBanner({ quota, onClose }: { quota: WallQuota; onClose: () => void }) {
+  const styles = useStyles();
   const text = quota.paused_until
     ? `Your posting is paused until ${new Date(quota.paused_until).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}. You can still read, Amen and use Refuge.`
     : `To keep The Wall calm and intentional, members can post up to 2 times daily.${
@@ -315,7 +318,7 @@ function LimitBanner({ quota, onClose }: { quota: WallQuota; onClose: () => void
 
 const Separator = () => <View style={{ height: spacing.md }} />;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   list: { padding: spacing.lg, paddingBottom: 120 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
@@ -339,4 +342,4 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   fabText: { fontSize: 16, fontWeight: '600', color: colors.accentText },
-});
+}));

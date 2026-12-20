@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Body, Button, ErrorText, Field, Screen, Small, Title } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { radius, spacing, useColors } from '@/constants/theme';
 import {
   appleSignInAvailable,
   friendlyAuthError,
@@ -21,6 +21,7 @@ import { useSession } from '@/providers/session';
 type Busy = null | 'apple' | 'google' | 'send' | 'verify';
 
 export default function SignIn() {
+  const colors = useColors();
   const { setSuggestedFirstName } = useSession();
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);

@@ -2,17 +2,19 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Switch, View } from 'react-native';
 
 import { CountdownBar, useNow } from '@/components/pings/countdown';
 import { Body, Card, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { makeStyles, radius, spacing, useColors } from '@/constants/theme';
 import { isAnswerable, setAvailableToPray, useMyPings, type MyPing } from '@/lib/pings';
 import { registerPushToken } from '@/lib/push';
 import { openMembership, useMembership } from '@/providers/membership';
 import { useSession } from '@/providers/session';
 
 export default function PrayerRoomScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { session, profile, refresh } = useSession();
   const userId = session?.user.id;
   const { pings, loading, reload } = useMyPings(userId);
@@ -132,6 +134,8 @@ export default function PrayerRoomScreen() {
 }
 
 function PingRow({ ping }: { ping: MyPing }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accepted = ping.status === 'accepted';
   return (
     <Pressable
@@ -155,7 +159,7 @@ function PingRow({ ping }: { ping: MyPing }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   dot: { width: 10, height: 10, borderRadius: 5 },
   ping: {
@@ -166,4 +170,4 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
-});
+}));

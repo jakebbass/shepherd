@@ -2,7 +2,7 @@ import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { MembershipProvider } from '@/providers/membership';
 import { SessionProvider, useSession } from '@/providers/session';
 
@@ -12,7 +12,7 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <MembershipProvider>
-        <StatusBar style="light" />
+        <StatusBar style="auto" />
         <RootNavigator />
       </MembershipProvider>
     </SessionProvider>
@@ -20,6 +20,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
+  const colors = useColors();
   const { isLoading, session, profile, needsOnboarding } = useSession();
   const banned = profile?.status === 'banned';
 

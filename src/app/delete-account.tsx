@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { makeStyles, radius, spacing, useColors } from '@/constants/theme';
 import { deleteMyAccount, usesApple } from '@/lib/account';
 import { SignInCancelled } from '@/lib/auth';
 import { useSession } from '@/providers/session';
@@ -104,6 +104,8 @@ function Bullet({ children }: { children: string }) {
 }
 
 function Choice({ selected, onPress, title, detail }: { selected: boolean; onPress: () => void; title: string; detail: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -121,7 +123,7 @@ function Choice({ selected, onPress, title, detail }: { selected: boolean; onPre
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   choice: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -141,4 +143,4 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
-});
+}));

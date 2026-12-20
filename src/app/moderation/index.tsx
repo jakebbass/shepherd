@@ -1,16 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Body, Card, ErrorText, Heading, Small } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { makeStyles, spacing, useColors } from '@/constants/theme';
 import { categoryLabel, getModerationQueue, itemKey, queueSummary, type QueueItem, timeAgo } from '@/lib/wall';
 
 // Moderation spec S8: open items, oldest first, red dot past 12 hours.
 // The server refuses anyone without the moderator role.
 export default function ModerationQueueScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState<QueueItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -87,10 +89,10 @@ export default function ModerationQueueScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { padding: spacing.lg, gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
   body: { fontSize: 16, lineHeight: 24, color: colors.text },
-});
+}));

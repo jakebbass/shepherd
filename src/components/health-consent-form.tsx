@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { spacing, useColors } from '@/constants/theme';
 import { healthConsent, links } from '@/lib/legal';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session';
@@ -14,6 +14,7 @@ import { useSession } from '@/providers/session';
  * Declining never blocks the rest of the app.
  */
 export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => void }) {
+  const colors = useColors();
   const { refresh, markHealthConsentAsked } = useSession();
   const [saving, setSaving] = useState<'agree' | 'decline' | null>(null);
   const [error, setError] = useState<string>();

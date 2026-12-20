@@ -1,10 +1,10 @@
 import { useFocusEffect, router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { VoiceRecorder } from '@/components/refuge/voice-recorder';
 import { Body, Button, Card, CrisisBanner, ErrorText, Field, Screen, Small, Title } from '@/components/ui';
-import { colors, radius, spacing } from '@/constants/theme';
+import { makeStyles, radius, spacing, useColors } from '@/constants/theme';
 import {
   formatNextUse,
   getRefugeQuota,
@@ -22,6 +22,8 @@ type Mode = 'voice' | 'text';
 // health-data consent; the `refuge` Edge Function re-checks consent and the
 // daily limit server-side before it processes anything.
 export default function RefugeScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { session, hasHealthConsent, refresh } = useSession();
   const membership = useMembership();
   const [mode, setMode] = useState<Mode>('voice');
@@ -148,9 +150,9 @@ export default function RefugeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   loading: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
   toggle: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 4 },
   toggleItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.pill },
   toggleOn: { backgroundColor: colors.accent },
-});
+}));
