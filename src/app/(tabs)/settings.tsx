@@ -2,11 +2,11 @@ import * as Notifications from 'expo-notifications';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, Switch, View } from 'react-native';
 
 import { MembershipCard } from '@/components/membership-card';
 import { Body, Button, Card, ErrorText, Heading, Screen, Small } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { makeStyles, spacing, useColors } from '@/constants/theme';
 import { links } from '@/lib/legal';
 import { setAvailableToPray } from '@/lib/pings';
 import { registerPushToken } from '@/lib/push';
@@ -16,6 +16,8 @@ import { useSession, type Profile } from '@/providers/session';
 type NotifyKey = 'is_available_to_pray' | 'notify_request_updates' | 'notify_moderation';
 
 export default function SettingsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { session, profile, hasHealthConsent, refresh, signOut } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -203,6 +205,8 @@ function ToggleRow({
   disabled?: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <View style={{ flex: 1 }}>
@@ -221,6 +225,7 @@ function ToggleRow({
 }
 
 function NavRow({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.row, { minHeight: 44 }]}>
       <Body style={{ flex: 1 }}>{label}</Body>
@@ -230,6 +235,7 @@ function NavRow({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 function LinkRow({ label, url }: { label: string; url: string }) {
+  const colors = useColors();
   return (
     <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(url)} style={{ paddingVertical: spacing.xs }}>
       <Small style={{ color: colors.accent }}>{label}</Small>
@@ -237,6 +243,6 @@ function LinkRow({ label, url }: { label: string; url: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
-});
+}));

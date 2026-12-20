@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
-import { colors, radius, spacing, type } from '@/constants/theme';
+import { makeStyles, radius, spacing, type } from '@/constants/theme';
 
 /** Quiet confirmation at the bottom of the screen (moderation spec S3, S4). */
 export function useToast(ms = 4500) {
@@ -23,6 +23,7 @@ export function useToast(ms = 4500) {
 }
 
 export function Toast({ message }: { message: string | null }) {
+  const styles = useStyles();
   if (!message) return null;
   return (
     <Animated.View entering={FadeInDown} exiting={FadeOutDown} style={styles.toast} accessibilityLiveRegion="polite">
@@ -33,7 +34,7 @@ export function Toast({ message }: { message: string | null }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   toast: {
     position: 'absolute',
     left: spacing.lg,
@@ -46,4 +47,4 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   text: { ...type.small, color: colors.text },
-});
+}));

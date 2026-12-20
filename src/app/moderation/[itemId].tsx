@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Heading, Screen, Small } from '@/components/ui';
-import { colors, spacing, type } from '@/constants/theme';
+import { makeStyles, spacing, type, useColors } from '@/constants/theme';
 import {
   categoryLabel,
   getModerationQueue,
@@ -35,6 +35,8 @@ const OUTCOME: Record<string, string> = {
 // Moderation spec S8 item detail + Flow F. Author history is counts only;
 // the name shows only if the author opted in to showing it.
 export default function ModerationItemScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { itemId } = useLocalSearchParams<{ itemId: string }>();
   const [item, setItem] = useState<QueueItem | null | undefined>(undefined);
   const [action, setAction] = useState<ModerationAction | null>(null);
@@ -177,6 +179,8 @@ export default function ModerationItemScreen() {
 }
 
 function Radio({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={styles.radioRow}>
       <View style={[styles.radio, on && { borderColor: colors.accent }]}>{on ? <View style={styles.dot} /> : null}</View>
@@ -185,7 +189,7 @@ function Radio({ label, on, onPress }: { label: string; on: boolean; onPress: ()
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   body: { fontSize: 17, lineHeight: 28, color: colors.text },
   radioRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
@@ -200,4 +204,4 @@ const styles = StyleSheet.create({
   },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
   radioText: { ...type.body, color: colors.text, flex: 1 },
-});
+}));

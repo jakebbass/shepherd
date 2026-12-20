@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useCallback, useEffect } from 'react';
-import { Pressable, StyleSheet, View, type ColorValue } from 'react-native';
+import { Pressable, View, type ColorValue } from 'react-native';
 
-import { colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/constants/theme';
 import { registerPushToken, usePushRouting } from '@/lib/push';
 import { useSession } from '@/providers/session';
 
@@ -15,6 +15,8 @@ const icon = (name: IconName) =>
   };
 
 export default function TabsLayout() {
+  const colors = useColors();
+  const styles = useStyles();
   const { session } = useSession();
   const userId = session?.user.id;
 
@@ -33,7 +35,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },
-        tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border },
+        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
       }}>
@@ -63,7 +65,7 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   refugeWrap: { flex: 1, alignItems: 'center' },
   refuge: {
     marginTop: -18,
@@ -74,6 +76,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
-    borderColor: colors.background,
+    borderColor: colors.tabBar,
   },
-});
+}));

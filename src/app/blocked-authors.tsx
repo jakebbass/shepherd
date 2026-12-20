@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { Body, Card, ErrorText, Heading, Screen, Small } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { makeStyles, spacing, useColors } from '@/constants/theme';
 import { type BlockedAuthor, getBlockedAuthors, unblock } from '@/lib/wall';
 
 // Moderation spec S5: Settings > Blocked authors. There are no names to show,
 // so each row quotes the post you blocked them from.
 export default function BlockedAuthorsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const [rows, setRows] = useState<BlockedAuthor[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +68,7 @@ export default function BlockedAuthorsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-});
+}));

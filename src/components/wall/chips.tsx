@@ -1,6 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 
-import { colors, radius, spacing } from '@/constants/theme';
+import { makeStyles, radius, spacing } from '@/constants/theme';
 
 export type ChipOption<T extends string> = { value: T; label: string };
 
@@ -16,6 +16,7 @@ export function ChipRow<T extends string>({
   onChange: (v: T) => void;
   label: string;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView
       horizontal
@@ -51,6 +52,7 @@ export function ChipWrap<T extends string>({
   value: T | null;
   onChange: (v: T | null) => void;
 }) {
+  const styles = useStyles();
   return (
     <ScrollView scrollEnabled={false} contentContainerStyle={styles.wrap}>
       {options.map((o) => {
@@ -70,7 +72,7 @@ export function ChipWrap<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { gap: spacing.sm, paddingVertical: 2 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
@@ -84,4 +86,4 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   text: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
   textOn: { color: colors.accentText },
-});
+}));

@@ -33,7 +33,7 @@ export async function registerPushToken(userId: string): Promise<string | null> 
       name: 'Prayer pings',
       // eslint-disable-next-line import/namespace -- exported via a re-export the lint resolver misses
       importance: Notifications.AndroidImportance.HIGH,
-      lightColor: '#D97706',
+      lightColor: '#5C6B45',
     });
   }
 

@@ -1,8 +1,8 @@
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useState } from 'react';
 
 import { Body, Card, ErrorText, Heading, Small } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { makeStyles, spacing, useColors } from '@/constants/theme';
 import { manageSubscription, purchasesAvailable, restore } from '@/lib/purchases';
 import { openMembership, useMembership, type ServerMembership } from '@/providers/membership';
 
@@ -45,6 +45,7 @@ export function describeMembership(m: ServerMembership | null, storeEntitled: bo
 }
 
 export function MembershipCard() {
+  const styles = useStyles();
   const { server, storeEntitled, refresh } = useMembership();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>();
@@ -92,6 +93,7 @@ export function MembershipCard() {
 }
 
 function Action({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const colors = useColors();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={{ paddingVertical: spacing.xs }}>
       <Small style={{ color: colors.accent }}>{label}</Small>
@@ -99,6 +101,6 @@ function Action({ label, onPress, disabled }: { label: string; onPress: () => vo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
-});
+}));

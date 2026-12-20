@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, type } from '@/constants/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/constants/theme';
 
 /** Calm bottom sheet: dimmed backdrop, tap outside to close. */
 export function Sheet({
@@ -12,6 +12,7 @@ export function Sheet({
   subtitle,
   children,
 }: PropsWithChildren<{ visible: boolean; onClose: () => void; title?: string; subtitle?: string }>) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
@@ -38,6 +39,8 @@ export function Sheet({
 
 /** A full-width row in a sheet menu (S1). */
 export function SheetRow({ label, onPress, muted }: { label: string; onPress: () => void; muted?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -48,7 +51,7 @@ export function SheetRow({ label, onPress, muted }: { label: string; onPress: ()
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.6)' },
   sheet: {
@@ -71,4 +74,4 @@ const styles = StyleSheet.create({
   subtitle: { ...type.small, color: colors.textMuted, marginBottom: spacing.xs },
   row: { minHeight: 52, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.md },
   rowText: { ...type.body, color: colors.text },
-});
+}));

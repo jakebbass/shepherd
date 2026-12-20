@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, type } from '@/constants/theme';
+import { makeStyles, type Palette, radius, spacing, type, useColors } from '@/constants/theme';
 
 export function Screen({
   children,
@@ -23,6 +23,7 @@ export function Screen({
   footer,
   edges = ['top', 'bottom'],
 }: PropsWithChildren<{ scroll?: boolean; footer?: ReactNode; edges?: ('top' | 'bottom')[] }>) {
+  const styles = useStyles();
   const body = scroll ? (
     <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       {children}
@@ -41,18 +42,26 @@ export function Screen({
 }
 
 export function Title(props: TextProps) {
+  const styles = useStyles();
   return <Text accessibilityRole="header" {...props} style={[styles.title, props.style]} />;
 }
 export function Heading(props: TextProps) {
+  const styles = useStyles();
   return <Text accessibilityRole="header" {...props} style={[styles.heading, props.style]} />;
 }
 export function Body(props: TextProps & { muted?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   return <Text {...props} style={[styles.body, props.muted && { color: colors.textMuted }, props.style]} />;
 }
 export function Small(props: TextProps & { muted?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   return <Text {...props} style={[styles.small, props.muted && { color: colors.textMuted }, props.style]} />;
 }
 export function ErrorText({ children }: PropsWithChildren) {
+  const colors = useColors();
+  const styles = useStyles();
   if (!children) return null;
   return (
     <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.danger }]}>
@@ -72,8 +81,10 @@ type ButtonProps = {
 };
 
 export function Button({ label, onPress, variant = 'primary', loading, disabled, icon, style }: ButtonProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const off = disabled || loading;
-  const v = variantStyles[variant];
+  const v = variantStylesFor(colors)[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -94,7 +105,7 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled,
   );
 }
 
-const variantStyles = {
+const variantStylesFor = (colors: Palette) => ({
   primary: { container: { backgroundColor: colors.accent }, text: { color: colors.accentText } },
   secondary: {
     container: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
@@ -105,9 +116,11 @@ const variantStyles = {
     container: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
     text: { color: colors.danger },
   },
-};
+});
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: spacing.xs }}>
       <Text style={styles.label}>{label.toUpperCase()}</Text>
@@ -123,10 +136,13 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
 }
 
 export function Card({ children, style }: PropsWithChildren<{ style?: ViewStyle }>) {
+  const styles = useStyles();
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
 export function Checkbox({ checked, onChange, children }: PropsWithChildren<{ checked: boolean; onChange: (v: boolean) => void }>) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -142,6 +158,7 @@ export function Checkbox({ checked, onChange, children }: PropsWithChildren<{ ch
 }
 
 export function CrisisBanner() {
+  const styles = useStyles();
   return (
     <View style={styles.crisis} accessibilityRole="alert">
       <Small>
@@ -152,7 +169,7 @@ export function CrisisBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
   footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
@@ -180,7 +197,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
+  card: {
+    backgroundColor: colors.surface,
+    borderColor: colors.cardBorder,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
   checkRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', paddingVertical: spacing.xs },
   checkBox: {
     width: 26,
@@ -198,4 +222,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: spacing.md,
   },
-});
+}));

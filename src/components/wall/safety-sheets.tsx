@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Button, Checkbox, CrisisBanner, ErrorText, Small } from '@/components/ui';
-import { colors, radius, spacing, type } from '@/constants/theme';
+import { makeStyles, radius, spacing, type, useColors } from '@/constants/theme';
 import { REPORT_REASONS, type ReportReason, type WallPost } from '@/lib/wall';
 
 import { Sheet, SheetRow } from './sheet';
@@ -47,6 +47,8 @@ export function ReportSheet({
   onClose: () => void;
   onSend: (reason: ReportReason, note: string, alsoBlock: boolean) => Promise<void>;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -119,6 +121,7 @@ export function BlockConfirm({
   onClose: () => void;
   onBlock: () => Promise<void>;
 }) {
+  const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const block = async () => {
@@ -146,7 +149,7 @@ export function BlockConfirm({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   reason: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   reasonText: { ...type.body, color: colors.text },
   radio: {
@@ -172,4 +175,4 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   block: { borderColor: colors.accent },
-});
+}));

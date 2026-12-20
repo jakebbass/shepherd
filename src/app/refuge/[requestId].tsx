@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 
 import { Body, Button, Card, ErrorText, Heading, Screen, Small } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { makeStyles, spacing, useColors } from '@/constants/theme';
 import { type Delivery, isPrayerSaved, loadDelivery, savePrayer } from '@/lib/refuge';
 import { useSession } from '@/providers/session';
 
 // V1 spec, Screen 3: Prayer & Scripture Delivery.
 export default function DeliveryScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   const { session } = useSession();
   const [delivery, setDelivery] = useState<Delivery | null | undefined>(undefined);
@@ -151,6 +153,7 @@ export default function DeliveryScreen() {
 }
 
 function CrisisCard() {
+  const styles = useStyles();
   return (
     <Card style={styles.crisis}>
       <Heading>You don&apos;t have to carry this alone</Heading>
@@ -171,10 +174,10 @@ function CrisisCard() {
 
 const serif = Platform.select({ ios: 'Georgia', android: 'serif', default: undefined });
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   scripture: { fontFamily: serif, fontSize: 17, lineHeight: 28, color: colors.text, textAlign: 'justify' },
   prayer: { fontFamily: serif, fontSize: 17, lineHeight: 28, color: colors.text, textAlign: 'justify' },
   citeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   crisis: { borderWidth: 1, borderColor: colors.danger, gap: spacing.md },
-});
+}));
