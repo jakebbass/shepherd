@@ -99,7 +99,17 @@ Deno.serve(async (req) => {
   const token = authHeader.replace(/^Bearer\s+/i, '');
   const { data: auth } = token ? await admin.auth.getUser(token) : { data: { user: null } };
   const user = auth?.user;
-  if (!user) return fail(401, 'unauthorized', 'Please sign in again.');
+  if (!user) {
+    // Most likely a RevenueCat call whose Authorization header doesn't match.
+    // Logs lengths only, never the values.
+    console.warn('[revenuecat] 401', {
+      webhook_secret_set: !!WEBHOOK_AUTH.trim(),
+      header_length: authHeader.trim().length,
+      secret_length: WEBHOOK_AUTH.trim().length,
+      header_has_bearer: /^Bearer\s/i.test(authHeader.trim()),
+    });
+    return fail(401, 'unauthorized', 'Please sign in again.');
+  }
   try {
     const row = await sync(user.id);
     return json(200, { synced: row ? 1 : 0, entitlement_active: row?.entitlement_active ?? false });
