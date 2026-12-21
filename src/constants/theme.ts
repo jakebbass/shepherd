@@ -1,8 +1,8 @@
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 // Shepherd design tokens. Calm, text-first (V1 spec section 4), in an earthy
-// palette: olive and brown at night, sage and linen by day. The app follows
-// the phone's light or dark setting.
+// palette: sage and linen by day, olive and brown at night. The app is light
+// by default; the dark palette is kept for a later appearance setting.
 const dark = {
   background: '#1E3504', // deep olive
   surface: '#384E1D', // moss
@@ -35,9 +35,9 @@ const light: Palette = {
 
 export const palettes = { dark, light };
 
-/** The palette for the phone's current light or dark setting. */
+/** The app's palette. Light by default, whatever the phone's setting. */
 export function useColors(): Palette {
-  return useColorScheme() === 'light' ? light : dark;
+  return light;
 }
 
 type StyleInput = Parameters<typeof StyleSheet.create>[0];
