@@ -13,9 +13,9 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'shepherd',
-  // Follows the phone's light or dark setting (palettes in src/constants/theme.ts).
-  userInterfaceStyle: 'automatic',
-  backgroundColor: '#1E3504',
+  // Light mode whatever the phone's setting (palettes in src/constants/theme.ts).
+  userInterfaceStyle: 'light',
+  backgroundColor: '#F7EFE2',
   platforms: ['ios', 'android'],
   ios: {
     // GUESS: bundle id, based on the support email domain. Decide before the first EAS build; it cannot change once the app is in App Store Connect.
@@ -57,6 +57,7 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
+        // Stays olive: the splash icon is white and would vanish on linen.
         backgroundColor: '#1E3504',
         image: './assets/images/splash-icon.png',
         imageWidth: 76,

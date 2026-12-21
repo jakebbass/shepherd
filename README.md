@@ -28,7 +28,7 @@ src/app/                 routes (expo-router)
 src/providers/session.tsx  session, profile, consent state
 src/lib/                 supabase client, auth, push token, legal text
 src/components/          shared UI
-src/constants/theme.ts   earthy light + dark palettes (useColors, makeStyles), spacing, type
+src/constants/theme.ts   earthy palettes, light by default (useColors, makeStyles), spacing, type
 ```
 
 ## Rules the app relies on (enforced in the database)
