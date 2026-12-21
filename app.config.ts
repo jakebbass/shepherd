@@ -22,12 +22,17 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.truthshepherd.app',
     usesAppleSignIn: true,
     supportsTablet: false,
-    icon: './assets/expo.icon',
+    // Follows the Home Screen's appearance setting, not the app's (which is always light).
+    icon: {
+      light: './assets/images/icon.png',
+      dark: './assets/images/icon-dark.png',
+      tinted: './assets/images/icon-tinted.png',
+    },
   },
   android: {
     package: 'com.truthshepherd.app',
     adaptiveIcon: {
-      backgroundColor: '#1E3504',
+      backgroundColor: '#F8F5E8',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -57,10 +62,9 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        // Stays olive: the splash icon is white and would vanish on linen.
-        backgroundColor: '#1E3504',
+        backgroundColor: '#F7EFE2',
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        imageWidth: 180,
       },
     ],
   ] as ExpoConfig['plugins'],
