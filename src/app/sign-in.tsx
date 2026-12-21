@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -95,7 +96,13 @@ export default function SignIn() {
   return (
     <Screen>
       <View style={{ flex: 1, justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.xl }}>
-        <Ionicons name="shield-half-outline" size={44} color={colors.accent} accessibilityElementsHidden />
+        {/* "cover" in a narrow box trims the artwork's transparent sides, so the crook lines up with the title. */}
+        <Image
+          source={require('@/assets/images/splash-icon.png')}
+          style={{ width: 28, height: 80 }}
+          contentFit="cover"
+          accessible={false}
+        />
         <Title>Shepherd</Title>
         <Body muted>Scripture, prayer and a family of intercessors, whenever the battle comes.</Body>
       </View>
