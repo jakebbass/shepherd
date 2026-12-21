@@ -3,12 +3,22 @@
 Everything below needs your accounts. Steps are in order; each one says where to click.
 Nothing here needs code changes. Public IDs (Supabase URL, Google client IDs) are already in `.env`, which is committed. Keys go in `.env.local`, which git ignores.
 
-## 0. Decide the bundle ID (5 minutes, do this first)
+## 0. Bundle ID: `com.truthshepherd.app` (decided 2026-12-21)
 
-`app.config.ts` uses **`com.chosebyjesus.shepherd`** for iOS and Android. This is a guess based on the
-support email domain. It can't be changed once the app exists in App Store Connect / Play Console.
-If you want another, change both `bundleIdentifier` and `package` in `app.config.ts` and use that value
-everywhere below.
+`app.config.ts` uses **`com.truthshepherd.app`** for iOS and Android (it was `com.chosebyjesus.shepherd`).
+It can't change once the app exists in App Store Connect / Play Console. Anything you already set up with the
+old ID needs the new one:
+
+1. **Google Cloud** > APIs & Services > Credentials > your **iOS** OAuth client > set Bundle ID to
+   `com.truthshepherd.app` > Save. (If it won't let you, make a new iOS client and send Claude its Client ID
+   and iOS URL scheme for `.env`.) Do the same for an Android client if you have made one.
+2. **Apple Developer** > Identifiers: if an App ID with the old bundle ID exists, make a new one for
+   `com.truthshepherd.app` with **Sign in with Apple** ticked (step 4). The old one can be deleted.
+3. **Supabase** > Authentication > Sign In / Providers > **Apple** > Client IDs: `com.truthshepherd.app`
+   (step 4), if you had already entered the old one.
+4. **Firebase, RevenueCat, App Store Connect, Play Console**: use the new ID when you create them (steps 6, 7d).
+5. **Your Mac**: regenerate the native project, `npx expo prebuild -p ios --clean`. Development builds made
+   before this change are a different app; install a new one.
 
 ## 1. Expo / EAS (free)
 
@@ -43,7 +53,7 @@ everywhere below.
 ## 4. Sign in with Apple (needs the Apple Developer Program, $99/yr)
 
 1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > **+** > App IDs > App.
-   Bundle ID: `com.chosebyjesus.shepherd` (or your choice from step 0). Tick **Sign in with Apple**. Save.
+   Bundle ID: `com.truthshepherd.app` (step 0). Tick **Sign in with Apple**. Save.
    (EAS can also create this for you on the first `eas build`; still tick the capability.)
 2. Supabase > Authentication > Sign In / Providers > **Apple**: enable it, and put the bundle ID in
    **Client IDs**. Leave the secret key empty: native iOS sign-in doesn't need one.
@@ -55,7 +65,7 @@ everywhere below.
    - `APPLE_TEAM_ID`: your 10-character Team ID (top right of the developer site)
    - `APPLE_KEY_ID`: the key's ID
    - `APPLE_PRIVATE_KEY`: the whole `.p8` file, including the BEGIN and END lines
-   - `APPLE_CLIENT_ID`: only if your bundle ID isn't `com.chosebyjesus.shepherd`
+   - `APPLE_CLIENT_ID`: only if your bundle ID isn't `com.truthshepherd.app`
    Until these are set, deleting an account still deletes everything; only the Apple disconnect is skipped.
 
 ## 5. Google sign-in (Google Cloud, free)
@@ -205,8 +215,7 @@ Nobody is asked to pay until you turn on `enforce_subscription` (step 10), so th
    - `shepherd_annual`, 1 year, $40.00 (or $39.99)
    On each, add an **Introductory Offer**: Free, 1 month, all countries, new subscribers. Add a display name,
    description and the review screenshot Apple asks for.
-9. RevenueCat > **Apps & providers > + New > App Store**: bundle ID `com.chosebyjesus.shepherd` (or whatever
-   you decided in step 0). Upload the **In-App Purchase key** (.p8) from App Store Connect > Users and Access >
+9. RevenueCat > **Apps & providers > + New > App Store**: bundle ID `com.truthshepherd.app`. Upload the **In-App Purchase key** (.p8) from App Store Connect > Users and Access >
    Integrations > In-App Purchase, with its Key ID and Issuer ID. Then:
    - Copy RevenueCat's **Apple Server Notification URL** into App Store Connect > your app > App Information >
      App Store Server Notifications (Version 2), for both production and sandbox.
@@ -260,7 +269,7 @@ Known problems (Dec 20, latest Xcode + Expo SDK 58):
     -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath ios/build
   xcrun simctl boot "iPhone 17 Pro"; open -a Simulator
   xcrun simctl install booted ios/build/Build/Products/Debug-iphonesimulator/Shepherd.app
-  xcrun simctl launch booted com.chosebyjesus.shepherd
+  xcrun simctl launch booted com.truthshepherd.app
   ```
 - If the Simulator window doesn't appear: Xcode > **Open Developer Tool > Simulator**.
 - `react-native-purchases` is pinned to 11.1.x on purpose: 12.x installs on iOS only through Swift Package
@@ -268,8 +277,46 @@ Known problems (Dec 20, latest Xcode + Expo SDK 58):
 
 ## 9. Before launch (not needed to test)
 
-- Publish the Terms, Community Guidelines, Privacy Policy and **Consumer Health Data Privacy Policy** at real
-  URLs and replace the placeholders in `src/lib/legal.ts`.
+- Write the full Terms, Privacy Policy and **Consumer Health Data Privacy Policy** into `site/src/pages/`
+  (they are drafts with a "Draft" banner, kept out of search, until you remove `draft` from each page). The app
+  already links to them at truthshepherd.com.
 - Name OpenRouter (and the model providers it routes to) as processors in the Privacy Policy and Consumer
   Health Data Privacy Policy: Refuge burdens and voice notes pass through them.
 - Supabase > Authentication > URL Configuration: nothing needed for native sign-in today.
+
+## 10. The website, truthshepherd.com (Cloudflare, free)
+
+The site lives in `site/` (Astro, plain static HTML). Pages: home, `/download`, `/support`, `/privacy`,
+`/consumer-health-data`, `/terms`, `/community-guidelines`, `/delete-account`. Settings that change as you
+approach launch are all in `site/src/config.ts`.
+
+1. **Deploy.** Cloudflare dashboard > **Workers & Pages** > Create > **Import a repository** > `jakebbass/shepherd`.
+   - Root directory / path: `site`
+   - Build command: `npm install && npm run build`
+   - Deploy command: `npx wrangler deploy` (reads `site/wrangler.jsonc`)
+   - Build variables: `PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the same publishable key as the app (step 2).
+   Every push to `main` then redeploys, and pull requests get a preview link.
+2. **Domain.** The Worker > Settings > **Domains & Routes** > Add > Custom domain > `truthshepherd.com`, then
+   again for `www.truthshepherd.com`. Cloudflare makes the DNS records and HTTPS certificate itself.
+3. **Waitlist.** Paste `supabase/migrations/20261221000000_waitlist.sql` into the Supabase SQL editor and run it.
+   Sign-ups then appear in Table Editor > `waitlist`. Until the key from step 1 is set, the form is switched off
+   and shows the support email instead.
+4. **Support email.** Cloudflare > truthshepherd.com > **Email** > Email Routing > enable, then add a route
+   `support@truthshepherd.com` → your own inbox (confirm the email it sends). The site shows this address. The
+   app still says `support@chosebyjesus.com` (`src/lib/legal.ts`, `src/lib/account.ts`, the `delete-account`
+   function): tell Claude when routing works and it will switch those over.
+5. **Sending email from the domain.** In Resend, add and verify `truthshepherd.com` (it gives DNS records to add
+   in Cloudflare > DNS), then change Supabase > Authentication > SMTP Settings > sender to something like
+   `no-reply@truthshepherd.com` (step 3).
+6. **When the app is in the stores**, fill in `site/src/config.ts` and push:
+   - `appStoreId`: App Store Connect > your app > App Information > **Apple ID** (digits). Turns on the App Store
+     button, the `/download` redirect for iPhones and Safari's Smart App Banner.
+   - `playStoreLive: true` once the Play listing is public.
+   The waitlist is replaced by the store buttons automatically.
+7. **Links that open the app (optional, later).** `appleTeamId`, `androidSha256` and `appLinkPaths` in
+   `site/src/config.ts` fill in `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`.
+   The app also needs `associatedDomains: ['applinks:truthshepherd.com']` (iOS) and an Android intent filter in
+   `app.config.ts`, plus a new build: ask Claude when there's a link worth opening in the app (a shared Wall post,
+   say).
+
+Run it locally: `cd site && npm install && npm run dev`, then open http://localhost:4321.

@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config';
+---
+
+<Base title="Support" description="Get help with Shepherd.">
+  <article class="prose page">
+    <h1>Support</h1>
+    <p class="notice">
+      If you or someone near you may be in danger, call <a href="tel:911">911</a> or call or text
+      <a href="tel:988">988</a> now. Shepherd cannot send emergency help.
+    </p>
+    <p>
+      Write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>. A person reads every message.
+    </p>
+
+    <h2>Common questions</h2>
+    <h3>How do I delete my account?</h3>
+    <p>Settings → Delete account in the app, or see <a href="/delete-account">Delete your account</a>.</p>
+    <h3>How do I stop prayer pings?</h3>
+    <p>Settings → Notifications in the app, or turn off “Available to pray” in the Prayer Room.</p>
+    <h3>How do I report a post?</h3>
+    <p>On the Wall, tap the options button on a post, then Report post. Reports are private: the author is never told who reported it.</p>
+    <h3>How do I turn off Refuge’s use of health data?</h3>
+    <p>Settings in the app. Refuge turns off; the Wall and Prayer Room keep working.</p>
+  </article>
+</Base>
+
+<style>
+  .page {
+    padding-top: 2rem;
+  }
+</style>

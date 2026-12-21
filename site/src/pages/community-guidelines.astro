@@ -1,0 +1,12 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { guidelinesSummary } from '../../../src/lib/legal';
+---
+
+<!-- Same list members agree to in the app (src/lib/legal.ts). -->
+<Legal title="Community Guidelines" description="How we care for each other on Shepherd." draft>
+  <p>Everyone who posts on the Wall or prays in the Prayer Room agrees to these.</p>
+  <ol>
+    {guidelinesSummary.map((rule) => <li>{rule}</li>)}
+  </ol>
+</Legal>

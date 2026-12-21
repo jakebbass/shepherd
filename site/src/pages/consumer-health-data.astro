@@ -1,0 +1,28 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { site } from '../config';
+import { healthConsent } from '../../../src/lib/legal';
+---
+
+<!-- TODO(Jake): replace with the full Consumer Health Data Privacy Policy (WA My Health My Data Act, NV SB 370) before launch. -->
+<Legal
+  title="Consumer Health Data Privacy Policy"
+  description="How Shepherd handles health information you share in Refuge."
+  draft
+>
+  <h2>{healthConsent.title}</h2>
+  <p>{healthConsent.intro}</p>
+  {
+    healthConsent.points.map((p) => (
+      <>
+        <h3>{p.heading}</h3>
+        <p>{p.body}</p>
+      </>
+    ))
+  }
+  <h2>Your rights</h2>
+  <p>
+    To withdraw consent, open Settings in the app. To see or delete what we hold about you, delete your account in
+    the app or write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.
+  </p>
+</Legal>

@@ -1,0 +1,32 @@
+---
+// Store buttons once the app is listed; the waitlist until then.
+import { appStoreUrl, launched, playStoreUrl } from '../config';
+import Waitlist from './Waitlist.astro';
+---
+
+{
+  launched ? (
+    <div class="stores">
+      {appStoreUrl && (
+        <a class="button" href={appStoreUrl} data-store="ios">
+          Download on the App Store
+        </a>
+      )}
+      {playStoreUrl && (
+        <a class="button secondary" href={playStoreUrl} data-store="android">
+          Get it on Google Play
+        </a>
+      )}
+    </div>
+  ) : (
+    <Waitlist />
+  )
+}
+
+<style>
+  .stores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+</style>

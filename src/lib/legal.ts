@@ -1,12 +1,12 @@
-// Plain-language summaries shown in the app. The full documents are drafts
-// (Terms, Community Guidelines, Privacy Policy, Consumer Health Data Privacy
-// Policy) and must be published at real URLs before launch.
-// TODO(Jake): replace these URLs once the pages are live.
+// Plain-language summaries shown in the app. The site (site/) publishes them at
+// truthshepherd.com and reuses guidelinesSummary and healthConsent from here.
+// TODO(Jake): the full Terms, Privacy Policy and Consumer Health Data Privacy
+// Policy still need writing before launch (site/src/pages/).
 export const links = {
-  terms: 'https://example.com/shepherd/terms', // GUESS: placeholder URL
-  guidelines: 'https://example.com/shepherd/community-guidelines', // GUESS: placeholder URL
-  privacy: 'https://example.com/shepherd/privacy', // GUESS: placeholder URL
-  healthPrivacy: 'https://example.com/shepherd/consumer-health-data', // GUESS: placeholder URL
+  terms: 'https://truthshepherd.com/terms',
+  guidelines: 'https://truthshepherd.com/community-guidelines',
+  privacy: 'https://truthshepherd.com/privacy',
+  healthPrivacy: 'https://truthshepherd.com/consumer-health-data',
   supportEmail: 'support@chosebyjesus.com',
 };
 

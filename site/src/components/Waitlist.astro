@@ -1,0 +1,82 @@
+---
+// Email sign-up before launch. Sends the address to Supabase's join_waitlist() RPC
+// (supabase/migrations/20261221000000_waitlist.sql) with the public publishable key.
+import { site, supabase } from '../config';
+
+const ready = Boolean(supabase.publishableKey);
+---
+
+<form class="waitlist" data-url={supabase.url} data-key={supabase.publishableKey}>
+  <label for="waitlist-email">Get an email when Shepherd opens</label>
+  <div class="row">
+    <input id="waitlist-email" name="email" type="email" autocomplete="email" required maxlength="254"
+      placeholder="you@example.com" disabled={!ready} />
+    <button class="button" type="submit" disabled={!ready}>Notify me</button>
+  </div>
+  {/* Bots fill every field; people never see this one. */}
+  <div class="visually-hidden" aria-hidden="true">
+    <label for="waitlist-website">Leave this empty</label>
+    <input id="waitlist-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+  <p class="status small muted" role="status">
+    {ready ? 'One email when the app is ready. Nothing else.' : <>Sign-ups open soon. Until then, write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</>}
+  </p>
+</form>
+
+<style>
+  .waitlist {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 30rem;
+  }
+  label {
+    font-weight: 600;
+  }
+  .row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  input[type='email'] {
+    flex: 1 1 14rem;
+    min-height: 48px;
+    padding: 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+  .status {
+    margin: 0;
+  }
+</style>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.waitlist')) {
+    const status = form.querySelector<HTMLElement>('.status')!;
+    const button = form.querySelector<HTMLButtonElement>('button')!;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      if (data.get('website')) return; // honeypot
+      const email = String(data.get('email') ?? '').trim();
+      button.disabled = true;
+      status.textContent = 'Adding you…';
+      try {
+        const res = await fetch(`${form.dataset.url}/rest/v1/rpc/join_waitlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: form.dataset.key! },
+          body: JSON.stringify({ p_email: email }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        form.reset();
+        status.textContent = 'Thank you. We will write once, when Shepherd is ready.';
+      } catch {
+        status.textContent = 'That did not go through. Please check the address and try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>

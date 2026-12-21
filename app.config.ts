@@ -18,14 +18,14 @@ const config: ExpoConfig = {
   backgroundColor: '#1E3504',
   platforms: ['ios', 'android'],
   ios: {
-    // GUESS: bundle id, based on the support email domain. Decide before the first EAS build; it cannot change once the app is in App Store Connect.
-    bundleIdentifier: 'com.chosebyjesus.shepherd',
+    // Matches the truthshepherd.com domain (decided 2026-12-21). It cannot change once the app is in App Store Connect.
+    bundleIdentifier: 'com.truthshepherd.app',
     usesAppleSignIn: true,
     supportsTablet: false,
     icon: './assets/expo.icon',
   },
   android: {
-    package: 'com.chosebyjesus.shepherd',
+    package: 'com.truthshepherd.app',
     adaptiveIcon: {
       backgroundColor: '#1E3504',
       foregroundImage: './assets/images/android-icon-foreground.png',

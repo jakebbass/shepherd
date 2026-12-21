@@ -1,0 +1,69 @@
+---
+// truthshepherd.com/download: one link for every device. Phones go straight to their store;
+// computers see a QR code that points back here. Before launch everyone sees the waitlist.
+import QRCode from 'qrcode';
+import GetTheApp from '../components/GetTheApp.astro';
+import Base from '../layouts/Base.astro';
+import { appStoreUrl, launched, playStoreUrl, site } from '../config';
+
+const qr = await QRCode.toString(`${site.url}/download`, {
+  type: 'svg',
+  margin: 1,
+  color: { dark: '#351B04', light: '#FAF9F6' },
+});
+---
+
+<Base title="Get the app" description="Download Shepherd for iPhone or Android.">
+  <section class="prose download" data-ios={appStoreUrl} data-android={playStoreUrl}>
+    <h1>Get Shepherd</h1>
+    {
+      launched ? (
+        <>
+          <p>Shepherd is free to download for iPhone and Android.</p>
+          <GetTheApp />
+          <div class="qr card">
+            <Fragment set:html={qr} />
+            <p class="small muted">On a computer? Scan this with your phone’s camera.</p>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Shepherd is almost ready. Leave your email and we will write once, the day it opens.</p>
+          <GetTheApp />
+        </>
+      )
+    }
+  </section>
+</Base>
+
+<style>
+  .download {
+    padding-top: 2rem;
+  }
+  .qr {
+    display: inline-grid;
+    justify-items: center;
+    gap: 0.5rem;
+    margin-top: 2rem;
+  }
+  .qr :global(svg) {
+    width: 180px;
+    height: 180px;
+  }
+  @media (pointer: coarse) {
+    .qr {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // Send phones straight to their store. Links that just say "?stay" keep the page (for testing).
+  const el = document.querySelector<HTMLElement>('.download');
+  if (el && !new URLSearchParams(location.search).has('stay')) {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const target = ios ? el.dataset.ios : /Android/.test(ua) ? el.dataset.android : '';
+    if (target) location.replace(target);
+  }
+</script>
