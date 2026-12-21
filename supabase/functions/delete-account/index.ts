@@ -44,7 +44,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 });
 
 const AUDIO_BUCKET = 'refuge-audio';
-const SORRY = 'We could not delete your account just now. Please try again, or email support@chosebyjesus.com.';
+const SORRY = 'We could not delete your account just now. Please try again, or email support@truthshepherd.com.';
 
 /** Every file under refuge-audio/<userId>/ (subfolders included). */
 async function listAudio(prefix: string): Promise<string[]> {

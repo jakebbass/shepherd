@@ -302,9 +302,9 @@ approach launch are all in `site/src/config.ts`.
    Sign-ups then appear in Table Editor > `waitlist`. Until the key from step 1 is set, the form is switched off
    and shows the support email instead.
 4. **Support email.** Cloudflare > truthshepherd.com > **Email** > Email Routing > enable, then add a route
-   `support@truthshepherd.com` → your own inbox (confirm the email it sends). The site shows this address. The
-   app still says `support@chosebyjesus.com` (`src/lib/legal.ts`, `src/lib/account.ts`, the `delete-account`
-   function): tell Claude when routing works and it will switch those over.
+   `support@truthshepherd.com` → your own inbox (confirm the email it sends). The site and the app both show this
+   address. Done Dec 21 (forwards to Jake's Gmail). Redeploy the `delete-account` function after changing its
+   wording.
 5. **Sending email from the domain.** In Resend, add and verify `truthshepherd.com` (it gives DNS records to add
    in Cloudflare > DNS), then change Supabase > Authentication > SMTP Settings > sender to something like
    `no-reply@truthshepherd.com` (step 3).

@@ -10,7 +10,7 @@ import { supabase } from './supabase';
 export class DeleteAccountError extends Error {}
 
 const FALLBACK =
-  'We could not delete your account just now. Check your connection and try again, or email support@chosebyjesus.com.';
+  'We could not delete your account just now. Check your connection and try again, or email support@truthshepherd.com.';
 
 export function usesApple(user: User) {
   return (user.identities ?? []).some((i) => i.provider === 'apple') || user.app_metadata?.provider === 'apple';

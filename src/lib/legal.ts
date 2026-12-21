@@ -7,7 +7,7 @@ export const links = {
   guidelines: 'https://truthshepherd.com/community-guidelines',
   privacy: 'https://truthshepherd.com/privacy',
   healthPrivacy: 'https://truthshepherd.com/consumer-health-data',
-  supportEmail: 'support@chosebyjesus.com',
+  supportEmail: 'support@truthshepherd.com',
 };
 
 export const guidelinesSummary = [
