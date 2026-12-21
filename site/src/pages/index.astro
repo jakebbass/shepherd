@@ -1,0 +1,83 @@
+---
+import GetTheApp from '../components/GetTheApp.astro';
+import Base from '../layouts/Base.astro';
+import { launched } from '../config';
+---
+
+<Base>
+  <section class="hero">
+    <p class="eyebrow muted">A calm place to pray</p>
+    <h1>Scripture and prayer for the burden you carry, right now.</h1>
+    <p class="lede">
+      Tell Shepherd what weighs on you, in your own words or your own voice. You receive passages of Scripture
+      chosen for it and a prayer you can pray today. If you want, other believers can pray with you, without ever
+      learning who you are.
+    </p>
+    <GetTheApp />
+    {!launched && <p class="small muted">Coming to iPhone and Android.</p>}
+  </section>
+
+  <section class="features" aria-label="What Shepherd does">
+    <article class="card">
+      <h2>Refuge</h2>
+      <p>
+        “God is our refuge and strength, a very present help in trouble” (Psalm 46:1). Bring a worry, a grief or a
+        temptation and receive Scripture and a short prayer for it.
+      </p>
+    </article>
+    <article class="card">
+      <h2>The Prayer Room</h2>
+      <p>
+        Ask a few members to pray for you. They see a short summary you approve, never your name. Or be one who
+        prays, when you are free to.
+      </p>
+    </article>
+    <article class="card">
+      <h2>The Wall</h2>
+      <p>
+        Testimonies and encouragement from the community, rooted in Scripture and kindly moderated. Post with your
+        first name or as “a brother or sister in Christ”.
+      </p>
+    </article>
+  </section>
+
+  <section class="prose">
+    <h2>Your burdens are kept private</h2>
+    <p>
+      What you share in Refuge is used only to find Scripture and write your prayer. It is never sold or used for
+      ads, voice notes are deleted once they are turned into text, and you can delete your account and everything
+      in it at any time. Read the <a href="/privacy">privacy policy</a> and the
+      <a href="/consumer-health-data">consumer health data policy</a>.
+    </p>
+    <p class="notice small">
+      If you or someone near you may be in danger, call <a href="tel:911">911</a> or call or text
+      <a href="tel:988">988</a> (Suicide &amp; Crisis Lifeline) now.
+    </p>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding: 3rem 0 2.5rem;
+    max-width: 44rem;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin: 0 0 0.75rem;
+  }
+  .lede {
+    font-size: 1.15rem;
+    margin: 0 0 1.75rem;
+  }
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .features h2 {
+    margin-top: 0.25rem;
+  }
+</style>

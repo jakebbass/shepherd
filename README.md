@@ -4,6 +4,7 @@ A calm Christian prayer app: Refuge (Scripture + prayer for a burden, right now)
 pings, and the Wall. React Native + Expo (TypeScript, expo-router), Supabase.
 
 - **First time?** Read [SETUP.md](SETUP.md): the accounts, keys and dashboard settings only the owner can do.
+- `site/`: the truthshepherd.com marketing site (Astro, Cloudflare). SETUP.md step 10.
 - `supabase/`: database schema, migrations and tests ([supabase/README.md](supabase/README.md)).
 
 ## Run

@@ -1,0 +1,11 @@
+// Cloudflare Workers, static assets only (no server code). Deployed by Cloudflare's Git integration
+// or by hand: `npm run build && npx wrangler deploy`. See SETUP.md, step 10.
+{
+  "name": "truthshepherd-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

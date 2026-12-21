@@ -10,10 +10,10 @@ const get = (k: string) => env[k];
 
 Deno.test('client secret is the JWT Apple expects', async () => {
   const { clientId, secret } = await appleClientSecret(get);
-  assertEquals(clientId, 'com.chosebyjesus.shepherd');
+  assertEquals(clientId, 'com.truthshepherd.app');
   assertEquals(decodeProtectedHeader(secret), { alg: 'ES256', kid: 'KEY1234567' });
   const claims = decodeJwt(secret);
-  assertEquals([claims.iss, claims.sub, claims.aud], ['TEAM123456', 'com.chosebyjesus.shepherd', 'https://appleid.apple.com']);
+  assertEquals([claims.iss, claims.sub, claims.aud], ['TEAM123456', 'com.truthshepherd.app', 'https://appleid.apple.com']);
   assertEquals((claims.exp ?? 0) - (claims.iat ?? 0), 300);
 });
 

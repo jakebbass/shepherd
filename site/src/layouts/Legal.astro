@@ -1,0 +1,35 @@
+---
+// Legal pages. While `draft` is set, the page says so at the top and stays out of search results.
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  draft?: boolean;
+  updated?: string;
+}
+
+const { title, description, draft = false, updated } = Astro.props;
+---
+
+<Base title={title} description={description} noindex={draft}>
+  <article class="prose legal">
+    {
+      draft && (
+        <p class="notice small">
+          Draft. This page is being finished before Shepherd launches. The summary below is what the app shows
+          today.
+        </p>
+      )
+    }
+    <h1>{title}</h1>
+    {updated && <p class="muted small">Last updated {updated}</p>}
+    <slot />
+  </article>
+</Base>
+
+<style>
+  .legal {
+    padding-top: 2rem;
+  }
+</style>

@@ -8,7 +8,7 @@
 //   APPLE_TEAM_ID       10-character team id
 //   APPLE_KEY_ID        the key's id
 //   APPLE_PRIVATE_KEY   contents of the .p8 file (BEGIN/END lines included)
-//   APPLE_CLIENT_ID     the app's bundle id (default com.chosebyjesus.shepherd)
+//   APPLE_CLIENT_ID     the app's bundle id (default com.truthshepherd.app)
 import { importPKCS8, SignJWT } from 'npm:jose@5';
 
 const APPLE = 'https://appleid.apple.com';
@@ -21,7 +21,7 @@ export function appleConfigured(env: (k: string) => string | undefined = (k) => 
 
 /** The client secret Apple expects: an ES256 JWT signed with the .p8 key, valid 5 minutes. */
 export async function appleClientSecret(env: (k: string) => string | undefined = (k) => Deno.env.get(k)) {
-  const clientId = env('APPLE_CLIENT_ID') || 'com.chosebyjesus.shepherd';
+  const clientId = env('APPLE_CLIENT_ID') || 'com.truthshepherd.app';
   // Secrets pasted into a dashboard often lose their newlines; put them back.
   const pem = env('APPLE_PRIVATE_KEY')!.replace(/\\n/g, '\n').trim();
   const key = await importPKCS8(pem, 'ES256');

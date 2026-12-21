@@ -14,6 +14,7 @@
 - `migrations/20261218070000_wall_live.sql` + `tests/test_wall_live.sql` (18 checks, fresh DB after the stub and every migration): moderator pushes and ban sign-out, see "The Wall" below. Apply after the Scripture library migration.
 - `migrations/20261218090000_membership.sql` + `tests/test_membership.sql` (24 checks, fresh DB after the stub and every migration): membership gating, see "Membership" below. Apply after the notification settings migration.
 - `migrations/20261218080000_notification_settings.sql` + `tests/test_notifications_and_deletion.sql` (16 checks, fresh DB after the stub and every migration): notification settings, see "Notification settings" below, and a full account deletion with one of everything. Apply after the Wall live migration.
+- `migrations/20261221000000_waitlist.sql` + `tests/test_waitlist.sql` (9 checks, fresh DB after the stub and every migration): the truthshepherd.com launch waitlist. `waitlist` has RLS on and no policies; the site adds addresses only through `join_waitlist(p_email)` (anon allowed, same answer for new and repeat addresses). Read it in the dashboard.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced

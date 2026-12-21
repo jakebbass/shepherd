@@ -1,0 +1,33 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { site } from '../config';
+import { healthConsent } from '../../../src/lib/legal';
+---
+
+<!-- TODO(Jake): replace with the full Privacy Policy before launch. Name OpenRouter and the model providers it routes to as processors (SETUP.md step 9). -->
+<Legal title="Privacy Policy" description="How Shepherd handles your information." draft>
+  <p>
+    Shepherd is a prayer app. We collect what the app needs to work, use it only to run Shepherd, and never sell
+    it or use it for advertising.
+  </p>
+
+  <h2>What you share in Refuge</h2>
+  <p>
+    Burdens you share in Refuge can be health information, so they are covered by their own, stricter policy:
+    the <a href="/consumer-health-data">Consumer Health Data Privacy Policy</a>.
+  </p>
+  <ul>
+    {healthConsent.points.map((p) => (
+      <li><strong>{p.heading}.</strong> {p.body}</li>
+    ))}
+  </ul>
+
+  <h2>Deleting your data</h2>
+  <p>
+    You can delete your account and its data at any time from the app, or by asking us.
+    See <a href="/delete-account">Delete your account</a>.
+  </p>
+
+  <h2>Questions</h2>
+  <p>Write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</p>
+</Legal>

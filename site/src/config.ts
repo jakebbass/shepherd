@@ -1,0 +1,41 @@
+// Everything about the site that changes as the app moves toward launch lives here.
+// Fill in a value and redeploy; empty values hide what depends on them.
+
+export const site = {
+  name: 'Shepherd',
+  domain: 'truthshepherd.com',
+  url: 'https://truthshepherd.com',
+  tagline: 'Scripture and prayer for the burden you carry, right now.',
+  // Cloudflare Email Routing forwards this to your inbox (SETUP.md step 10, item 4).
+  supportEmail: 'support@truthshepherd.com',
+};
+
+export const app = {
+  bundleId: 'com.truthshepherd.app', // same as app.config.ts (iOS bundleIdentifier and Android package)
+
+  // App Store: the numeric id from App Store Connect > your app > App Information > Apple ID.
+  // Setting it turns on the App Store button and Safari's Smart App Banner.
+  appStoreId: '',
+  // Google Play: turns on the Google Play button once the listing is public.
+  playStoreLive: false,
+
+  // Apple Developer > Membership: your 10-character Team ID. Needed for Universal Links.
+  appleTeamId: '',
+  // SHA-256 fingerprints of the Android signing keys (`npx eas-cli@latest credentials`, and Play Console >
+  // Setup > App signing for the key Google signs with). Needed for Android App Links.
+  androidSha256: [] as string[],
+  // Paths a truthshepherd.com link opens in the app instead of the browser. Kept empty until the app has
+  // a link to share; marketing pages stay on the web.
+  appLinkPaths: [] as string[],
+};
+
+export const appStoreUrl = app.appStoreId ? `https://apps.apple.com/app/id${app.appStoreId}` : '';
+export const playStoreUrl = app.playStoreLive
+  ? `https://play.google.com/store/apps/details?id=${app.bundleId}`
+  : '';
+export const launched = Boolean(appStoreUrl || playStoreUrl);
+
+export const supabase = {
+  url: import.meta.env.PUBLIC_SUPABASE_URL ?? 'https://ozoifwyslrtyfucerfkv.supabase.co',
+  publishableKey: import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+};

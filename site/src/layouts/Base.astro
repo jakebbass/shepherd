@@ -1,0 +1,117 @@
+---
+import '../styles/global.css';
+import { app, site } from '../config';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Keeps a page out of search results (drafts). */
+  noindex?: boolean;
+}
+
+const { title, description = site.tagline, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <meta name="theme-color" content="#F7EFE2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1E3504" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/icon.png', site.url).href} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {/* Safari on iPhone shows an "Open / Get" banner for the app once it is in the App Store. */}
+    {app.appStoreId && <meta name="apple-itunes-app" content={`app-id=${app.appStoreId}`} />}
+  </head>
+  <body>
+    <header class="wrap site-header">
+      <a href="/" class="brand"><img src="/favicon.png" alt="" width="28" height="28" />{site.name}</a>
+      <nav aria-label="Main">
+        <a href="/support">Support</a>
+        <a href="/download" class="button">Get the app</a>
+      </nav>
+    </header>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="wrap site-footer">
+      <nav aria-label="Legal">
+        <a href="/privacy">Privacy</a>
+        <a href="/consumer-health-data">Consumer health data</a>
+        <a href="/terms">Terms</a>
+        <a href="/community-guidelines">Community guidelines</a>
+        <a href="/delete-account">Delete your account</a>
+        <a href="/support">Support</a>
+      </nav>
+      <p class="muted small">
+        © {new Date().getFullYear()} {site.name} · <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>
+      </p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text);
+    font: 700 1.25rem ui-serif, Georgia, serif;
+    text-decoration: none;
+  }
+  .brand img {
+    border-radius: 7px;
+  }
+  .site-header nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .site-header nav a:not(.button) {
+    color: var(--text);
+    text-decoration: none;
+  }
+  main {
+    padding-bottom: 4rem;
+  }
+  .site-footer {
+    border-top: 1px solid var(--sand);
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+  }
+  .site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+  .site-footer nav a {
+    color: var(--muted);
+  }
+  @media (max-width: 30rem) {
+    .site-header nav a:not(.button) {
+      display: none;
+    }
+  }
+</style>

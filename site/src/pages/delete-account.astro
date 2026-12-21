@@ -1,0 +1,54 @@
+---
+// Google Play requires a web page where people can ask for their account and data to be deleted,
+// including people who no longer have the app installed.
+import Base from '../layouts/Base.astro';
+import { site } from '../config';
+
+const subject = encodeURIComponent('Delete my Shepherd account');
+const body = encodeURIComponent(
+  'Please delete my Shepherd account and its data.\n\nThe email or Apple/Google account I sign in with: \n',
+);
+---
+
+<Base title="Delete your account" description="How to delete your Shepherd account and data.">
+  <article class="prose page">
+    <h1>Delete your Shepherd account</h1>
+
+    <h2>In the app (fastest)</h2>
+    <ol>
+      <li>Open Shepherd and go to <strong>Settings</strong>.</li>
+      <li>Tap <strong>Delete account</strong>.</li>
+      <li>Choose what happens to your Wall posts, then tap <strong>Delete my account</strong>.</li>
+    </ol>
+    <p>Your account is deleted right away.</p>
+
+    <h2>Without the app</h2>
+    <p>
+      Email <a href={`mailto:${site.supportEmail}?subject=${subject}&body=${body}`}>{site.supportEmail}</a> from the
+      address you sign in with, or tell us the email of the Apple or Google account you use. We confirm it is your
+      account, delete it within 30 days, and write back when it is done.
+    </p>
+
+    <h2>What is deleted</h2>
+    <ul>
+      <li>Your sign-in, name and settings</li>
+      <li>Everything you shared in Refuge: your words, any voice notes, prayers and saved prayers</li>
+      <li>Your prayer requests and the pings you received</li>
+      <li>Your health-data permission record, Amens, blocks and notices</li>
+      <li>
+        Your Wall posts, unless you chose in the app to keep your live posts up with no name and no link to you
+      </li>
+    </ul>
+
+    <h2>What is kept</h2>
+    <p>
+      Records of moderation decisions are kept for up to 12 months to keep the community safe, with no link to you.
+    </p>
+  </article>
+</Base>
+
+<style>
+  .page {
+    padding-top: 2rem;
+  }
+</style>
