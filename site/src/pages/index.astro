@@ -1,4 +1,5 @@
 ---
+import Crook from '../components/Crook.astro';
 import GetTheApp from '../components/GetTheApp.astro';
 import Base from '../layouts/Base.astro';
 import { launched } from '../config';
@@ -15,6 +16,18 @@ import { launched } from '../config';
     </p>
     <GetTheApp />
     {!launched && <p class="small muted">Coming to iPhone and Android.</p>}
+  </section>
+
+  <section class="why" aria-labelledby="why">
+    <div>
+      <h2 id="why">Most things on your phone are designed to keep you restless.</h2>
+      <p>
+        We built Shepherd because people need something to scroll that feeds the spirit, not the flesh. It started
+        with a men’s group text that brought more peace than any feed.
+      </p>
+      <a href="/why">Read why we built Shepherd</a>
+    </div>
+    <div class="art"><Crook /></div>
   </section>
 
   <section class="features" aria-label="What Shepherd does">
@@ -46,11 +59,11 @@ import { launched } from '../config';
     <p>
       What you share in Refuge is used only to find Scripture and write your prayer. It is never sold or used for
       ads, voice notes are deleted once they are turned into text, and you can delete your account and everything
-      in it at any time. Read the <a href="/privacy">privacy policy</a> and the
+      in it at any time. Read the <a href="/privacy">privacy policy</a> and the{' '}
       <a href="/consumer-health-data">consumer health data policy</a>.
     </p>
     <p class="notice small">
-      If you or someone near you may be in danger, call <a href="tel:911">911</a> or call or text
+      If you or someone near you may be in danger, call <a href="tel:911">911</a> or call or text{' '}
       <a href="tel:988">988</a> (Suicide &amp; Crisis Lifeline) now.
     </p>
   </section>
@@ -71,6 +84,41 @@ import { launched } from '../config';
   .lede {
     font-size: 1.15rem;
     margin: 0 0 1.75rem;
+  }
+  .why {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+    overflow: hidden;
+    margin-bottom: 1rem;
+    padding: clamp(1.5rem, 5vw, 3rem);
+    border-radius: var(--radius);
+    background: var(--band);
+    color: var(--band-text);
+  }
+  .why h2 {
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    margin-top: 0;
+  }
+  .why > div:first-child {
+    max-width: 36rem;
+  }
+  .why a {
+    display: inline-block;
+    padding: 0.5rem 0;
+    color: inherit;
+    font-weight: 600;
+  }
+  .art {
+    flex: none;
+    height: 26rem;
+    margin: 0 clamp(0rem, 5vw, 4rem) -16rem 0;
+    color: #e0b973; /* wheat gold */
+  }
+  @media (max-width: 40rem) {
+    .art {
+      display: none;
+    }
   }
   .features {
     display: grid;

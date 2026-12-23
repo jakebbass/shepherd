@@ -1,0 +1,197 @@
+---
+import Crook from '../components/Crook.astro';
+import GetTheApp from '../components/GetTheApp.astro';
+import Base from '../layouts/Base.astro';
+
+// Claims about Refuge, the Prayer Room and privacy have to stay true to the app and to
+// healthConsent in ../../../src/lib/legal.ts. Update both together.
+---
+
+<Base
+  title="Why we built Shepherd"
+  description="Most things on your phone are designed to keep you restless. We built Shepherd to feed the spirit, not the flesh."
+>
+  <article>
+    <header class="hero">
+      <div>
+        <p class="kicker muted">Why we built Shepherd</p>
+        <h1>People need something to scroll that feeds the spirit, not the flesh.</h1>
+        <p class="lede">Most things on your phone are designed to keep you restless.</p>
+        <p>
+          Every time you unlock the screen, an algorithm goes to work, feeding you outrage, comparison and noise. We
+          scroll for hours looking for connection or relief, then put the phone down feeling heavier, more anxious
+          and more alone than when we picked it up.
+        </p>
+        <p>You shouldn’t have to fight your own screen just to breathe.</p>
+      </div>
+      <div class="art"><Crook /></div>
+    </header>
+
+    <section class="story" aria-labelledby="story">
+      <h2 id="story">It started with a group text</h2>
+      <div>
+        <p>
+          Last year, I was added to a men’s text group. There were no algorithms, no ads and no highlight reels. Just
+          real people carrying real burdens, pointing each other back to Scripture and praying for one another.
+        </p>
+        <p>
+          Over time, something shifted. I found myself opening that thread more than my social media feeds.
+        </p>
+        <p class="turn">One brought me anxiety. The other brought me peace.</p>
+        <p>
+          Not everyone gets added to a thread like that. Shepherd is our attempt to build a quiet room for that same
+          kind of peace.
+        </p>
+      </div>
+    </section>
+
+    <section aria-labelledby="believe">
+      <h2 id="believe">What we believe</h2>
+      <div class="beliefs">
+        <div>
+          <h3>Silence over noise</h3>
+          <p>
+            You don’t need another endless feed of hot takes. You need a calm place to lay down what’s weighing on you
+            and hear from God’s Word.
+          </p>
+        </div>
+        <div>
+          <h3>Prayer over performance</h3>
+          <p>
+            Faith isn’t a curated profile. In the Prayer Room, you can ask other believers to stand with you in
+            prayer. They see a short summary you approve, never your name or your face.
+          </p>
+        </div>
+        <div>
+          <h3>Scripture over engagement</h3>
+          <p>
+            When grief, worry or temptation hits at 2:00 AM, you don’t need content built to keep you scrolling. In
+            Refuge, you receive Scripture for the burden you’re carrying right now, and a simple prayer to help you
+            start talking to God.
+          </p>
+          <p class="small muted">
+            Refuge uses AI to match your burden to a passage and to write the prayer. The passages themselves are
+            always the Bible’s own words, from the World English Bible.
+          </p>
+        </div>
+        <div>
+          <h3>Privacy is sacred</h3>
+          <p>
+            Your confessions, fears and prayers are not data points to be monetized. What you share in Shepherd is
+            never sold and never used for ads, and you can delete your account and its data at any time.
+          </p>
+          <p class="small"><a href="/privacy">See who handles what you share, and why</a></p>
+        </div>
+        <div>
+          <h3>Encouragement that lasts</h3>
+          <p>
+            On the Wall, the thing worth scrolling is evidence of God’s faithfulness: testimonies from brothers and
+            sisters in Christ, rooted in Scripture and moderated with care.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="close" aria-labelledby="close">
+      <h2 id="close">A different kind of scroll</h2>
+      <p>We aren’t trying to win the attention economy. We’re trying to opt out of it.</p>
+      <p>
+        Whether you have thirty seconds between meetings or thirty minutes in the middle of a sleepless night, Shepherd
+        is here to help you trade the anxiety of the feed for the stillness of Scripture.
+      </p>
+      <p class="turn">Put down the noise. Pick up peace.</p>
+      <GetTheApp />
+    </section>
+  </article>
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2rem clamp(2rem, 8vw, 6rem);
+    padding: 3rem 0;
+  }
+  .hero > div:first-child {
+    max-width: 40rem;
+  }
+  .kicker {
+    font-weight: 600;
+    margin: 0 0 0.75rem;
+  }
+  .lede {
+    font-size: 1.3rem;
+    line-height: 1.45;
+  }
+  .art {
+    height: 32rem;
+    margin-right: clamp(0rem, 5vw, 4rem);
+    color: var(--accent);
+  }
+  h2 {
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    margin-top: 0;
+  }
+  .story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 0 2.5rem;
+    padding: clamp(1.5rem, 5vw, 3.5rem);
+    border-radius: var(--radius);
+    background: var(--band);
+    color: var(--band-text);
+  }
+  .story p:first-child {
+    margin-top: 0.25rem;
+  }
+  .story p:last-child {
+    margin-bottom: 0;
+  }
+  .turn {
+    font: 600 clamp(1.35rem, 4vw, 1.75rem) / 1.3 ui-serif, 'Iowan Old Style', Georgia, serif;
+    text-wrap: balance;
+    margin: 1.75rem 0;
+  }
+  section + section {
+    margin-top: 4rem;
+  }
+  .beliefs > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 0 2.5rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--sand);
+  }
+  .beliefs h3 {
+    font-size: 1.3rem;
+    margin: 0;
+  }
+  .beliefs p {
+    grid-column: 2;
+    margin: 0;
+    max-width: var(--measure);
+  }
+  .beliefs p + p {
+    margin-top: 0.75rem;
+  }
+  .close {
+    max-width: var(--measure);
+  }
+  @media (max-width: 44rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 1.5rem;
+    }
+    .art {
+      display: none;
+    }
+    .story,
+    .beliefs > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+    .beliefs p {
+      grid-column: 1;
+    }
+  }
+</style>
