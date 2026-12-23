@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Body, Button, ErrorText, Field, Screen, Small, Title } from '@/components/ui';
-import { radius, spacing, useColors } from '@/constants/theme';
+import { palettes, radius, spacing, useColors } from '@/constants/theme';
 import {
   appleSignInAvailable,
   friendlyAuthError,
@@ -98,7 +98,11 @@ export default function SignIn() {
       <View style={{ flex: 1, justifyContent: 'center', gap: spacing.sm, paddingVertical: spacing.xl }}>
         {/* "cover" in a narrow box trims the artwork's transparent sides, so the crook lines up with the title. */}
         <Image
-          source={require('@/assets/images/splash-icon.png')}
+          source={
+            colors === palettes.dark
+              ? require('@/assets/images/splash-icon-dark.png')
+              : require('@/assets/images/splash-icon.png')
+          }
           style={{ width: 28, height: 80 }}
           contentFit="cover"
           accessible={false}
