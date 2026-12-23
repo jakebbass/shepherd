@@ -17,7 +17,7 @@ const serif = "'Iowan Old Style', Palatino, Georgia, serif";
 const sans = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 const p = (html) => ({
-  html: `<p class="text" style="margin:0 0 20px;color:#351b04;font:400 17px/1.6 ${sans}">${html}</p>`,
+  html: `<p style="margin:0 0 20px">${html}</p>`,
   text: html
     .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g, '$2: $1')
     .replace(/<[^>]+>/g, ''),
@@ -141,7 +141,7 @@ const page = ({ subject, preview, body }) => `<!doctype html>
 </style>
 </head>
 <body class="page" style="margin:0;padding:0;background:#f7efe2">
-<div style="display:none;max-height:0;overflow:hidden">${preview}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>
+<div style="display:none;max-height:0;overflow:hidden">${preview}${'&#847;&zwnj;&nbsp;'.repeat(20)}</div>
 <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7efe2" style="background:#f7efe2"><tr><td align="center">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
@@ -154,12 +154,12 @@ const page = ({ subject, preview, body }) => `<!doctype html>
 <td class="crook" width="120" valign="bottom" align="right" style="width:120px;padding:0;font-size:0;line-height:0"><img src="${SITE}/email/crook.png" width="120" height="200" alt="" style="display:block;border:0"></td>
 </tr></table>
 </td></tr>
-<tr><td class="pad" style="padding:40px 40px 44px">
+<tr><td class="pad text" style="padding:40px 40px 44px;color:#351b04;font:400 17px/1.6 ${sans}">
 ${body.map((b) => b.html).join('\n')}
 </td></tr>
-<tr><td class="pad" style="padding:0 40px 48px">
-<p class="muted" style="margin:0 0 8px;color:#5f6a4d;font:400 14px/1.55 ${sans}">You’re getting this because you joined the waitlist at truthshepherd.com. <a class="link" href="${UNSUBSCRIBE}" style="color:#5c6b45;text-decoration:underline">Unsubscribe</a></p>
-<p class="muted" style="margin:0;color:#5f6a4d;font:400 14px/1.55 ${sans}">Shepherd · ${POSTAL_ADDRESS}</p>
+<tr><td class="pad muted" style="padding:0 40px 48px;color:#5f6a4d;font:400 14px/1.55 ${sans}">
+<p style="margin:0 0 8px">You’re getting this because you joined the waitlist at truthshepherd.com. <a class="link" href="${UNSUBSCRIBE}" style="color:#5c6b45;text-decoration:underline">Unsubscribe</a></p>
+<p style="margin:0">Shepherd · ${POSTAL_ADDRESS}</p>
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
