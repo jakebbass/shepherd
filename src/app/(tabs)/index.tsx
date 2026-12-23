@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChipRow } from '@/components/wall/chips';
 import { PostCard } from '@/components/wall/post-card';
+import { ScriptureCard } from '@/components/wall/scripture-card';
 import { BlockConfirm, PostMenu, ReportSheet } from '@/components/wall/safety-sheets';
 import { Toast, useToast } from '@/components/wall/toast';
 import { Body, Button, Card, Small } from '@/components/ui';
@@ -17,6 +18,7 @@ import {
   CATEGORIES,
   deleteMyPost,
   getFeed,
+  getScriptures,
   getTopics,
   getUnreadNotices,
   getWallQuota,
@@ -31,15 +33,21 @@ import {
   type WallCategory,
   type WallPost,
   type WallQuota,
+  type WallScripture,
 } from '@/lib/wall';
 import { useMembership } from '@/providers/membership';
 import { useSession } from '@/providers/session';
 
 type CategoryFilter = WallCategory | 'all';
 const ALL_TOPICS = '__all';
+type VersePage = { verses: WallScripture[]; more: boolean };
+const NO_VERSES: VersePage = { verses: [], more: false };
+type Row = { kind: 'post'; post: WallPost } | { kind: 'verse'; verse: WallScripture };
 
 // V1 spec Screen 1: calm, text-first feed. Category pills, an optional topic
-// filter (Jake, 2026-12-18), Amen only, 2 posts per rolling 24 hours.
+// filter (Jake, 2026-12-18), Amen only, 2 posts per rolling 24 hours. On All and
+// Scripture, starter verses for the subject follow the members' posts, so the
+// Wall has something to read before anyone has shared (Jake, 2026-12-23).
 export default function WallScreen() {
   const colors = useColors();
   const styles = useStyles();
@@ -54,6 +62,8 @@ export default function WallScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [verses, setVerses] = useState<WallScripture[]>([]);
+  const [hasMoreVerses, setHasMoreVerses] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quota, setQuota] = useState<WallQuota | null>(null);
   const [showLimit, setShowLimit] = useState(false);
@@ -68,21 +78,40 @@ export default function WallScreen() {
     () => ({ category: category === 'all' ? null : category, topic: topic === ALL_TOPICS ? null : topic }),
     [category, topic],
   );
+  const showsVerses = category === 'all' || category === 'scripture';
+
+  // Verses come after the last post. If a page fails to load, the posts still
+  // show and `more` stays true, so the next scroll tries that page again.
+  const versePage = useCallback(
+    async (offset: number): Promise<VersePage> => {
+      try {
+        const verses = await getScriptures(filters.topic, offset);
+        return { verses, more: verses.length === PAGE_SIZE };
+      } catch {
+        return { verses: [], more: true };
+      }
+    },
+    [filters],
+  );
 
   const load = useCallback(async () => {
     const id = ++request.current;
     setError(null);
     try {
       const page = await getFeed(filters);
+      const morePosts = page.length === PAGE_SIZE;
+      const firstVerses = showsVerses && !morePosts ? await versePage(0) : NO_VERSES;
       if (id !== request.current) return; // a newer filter won
       setPosts(page);
-      setHasMore(page.length === PAGE_SIZE);
+      setHasMore(morePosts);
+      setVerses(firstVerses.verses);
+      setHasMoreVerses(firstVerses.more);
     } catch {
       if (id === request.current) setError("We couldn't load The Wall. Pull down to try again.");
     } finally {
       if (id === request.current) setLoading(false);
     }
-  }, [filters]);
+  }, [filters, showsVerses, versePage]);
 
   const loadSideData = useCallback(() => {
     getWallQuota().then(setQuota);
@@ -95,6 +124,7 @@ export default function WallScreen() {
     if (v === current) return;
     setLoading(true);
     setPosts([]);
+    setVerses([]);
     set(v);
   };
 
@@ -118,14 +148,25 @@ export default function WallScreen() {
   };
 
   const loadMore = async () => {
-    if (!hasMore || loadingMore || loading || posts.length === 0) return;
+    if (loadingMore || loading || (!hasMore && !hasMoreVerses)) return;
     setLoadingMore(true);
     const id = request.current;
     try {
+      if (!hasMore) {
+        const next = await versePage(verses.length);
+        if (id !== request.current) return;
+        setVerses((prev) => [...prev, ...next.verses]);
+        setHasMoreVerses(next.more);
+        return;
+      }
       const page = await getFeed({ ...filters, before: posts[posts.length - 1].published_at });
+      const morePosts = page.length === PAGE_SIZE;
+      const firstVerses = showsVerses && !morePosts ? await versePage(0) : NO_VERSES;
       if (id !== request.current) return;
       setPosts((prev) => [...prev, ...page.filter((p) => !prev.some((q) => q.id === p.id))]);
-      setHasMore(page.length === PAGE_SIZE);
+      setHasMore(morePosts);
+      setVerses(firstVerses.verses);
+      setHasMoreVerses(firstVerses.more);
     } catch {
       // Leave what is shown; the next scroll tries again.
     } finally {
@@ -169,6 +210,14 @@ export default function WallScreen() {
     markNoticeRead(n.id).catch(() => {});
   };
 
+  const rows = useMemo<Row[]>(
+    () => [
+      ...posts.map((post) => ({ kind: 'post' as const, post })),
+      ...verses.map((verse) => ({ kind: 'verse' as const, verse })),
+    ],
+    [posts, verses],
+  );
+
   const header = (
     <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
       <View style={styles.titleRow}>
@@ -209,9 +258,15 @@ export default function WallScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Animated.FlatList
-        data={posts}
-        keyExtractor={(p) => p.id}
-        renderItem={({ item }) => <PostCard post={item} onAmen={amen} onMenu={setMenuPost} />}
+        data={rows}
+        keyExtractor={(row) => (row.kind === 'post' ? row.post.id : `verse-${row.verse.id}`)}
+        renderItem={({ item }) =>
+          item.kind === 'post' ? (
+            <PostCard post={item.post} onAmen={amen} onMenu={setMenuPost} />
+          ) : (
+            <ScriptureCard verse={item.verse} />
+          )
+        }
         itemLayoutAnimation={LinearTransition}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
@@ -225,6 +280,14 @@ export default function WallScreen() {
                   ? 'Nothing here yet. Try another filter, or be the first to share.'
                   : 'The Wall is quiet. Share what God has done, a Scripture, or an answered prayer.'}
               </Body>
+              {!showsVerses ? (
+                <Button
+                  label="Read Scripture instead"
+                  variant="secondary"
+                  onPress={() => changeFilter<CategoryFilter>(category, setCategory)('scripture')}
+                  style={{ marginTop: spacing.md }}
+                />
+              ) : null}
             </Card>
           )
         }

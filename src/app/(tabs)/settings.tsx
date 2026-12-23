@@ -182,6 +182,16 @@ export default function SettingsScreen() {
         </Pressable>
       </Card>
 
+      <Card>
+        <Heading style={{ fontSize: 17 }}>About the Scriptures</Heading>
+        <Small muted>
+          Scripture is from the World English Bible (public domain). Verses on The Wall were chosen by subject starting
+          from topic votes by OpenBible.info, used under a CC-BY license and edited by Shepherd.
+        </Small>
+        <LinkRow label="OpenBible.info topics" url="https://www.openbible.info/topics" />
+        <LinkRow label="About the CC-BY license" url="https://creativecommons.org/licenses/by/4.0/" />
+      </Card>
+
       <Button
         label="Sign out"
         variant="secondary"
