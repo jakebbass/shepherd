@@ -40,6 +40,8 @@ import { useSession } from '@/providers/session';
 
 type CategoryFilter = WallCategory | 'all';
 const ALL_TOPICS = '__all';
+type VersePage = { verses: WallScripture[]; more: boolean };
+const NO_VERSES: VersePage = { verses: [], more: false };
 type Row = { kind: 'post'; post: WallPost } | { kind: 'verse'; verse: WallScripture };
 
 // V1 spec Screen 1: calm, text-first feed. Category pills, an optional topic
@@ -78,9 +80,17 @@ export default function WallScreen() {
   );
   const showsVerses = category === 'all' || category === 'scripture';
 
-  // Verses come after the last post. If they fail to load, the posts still show.
+  // Verses come after the last post. If a page fails to load, the posts still
+  // show and `more` stays true, so the next scroll tries that page again.
   const versePage = useCallback(
-    (offset: number) => getScriptures(filters.topic, offset).catch(() => [] as WallScripture[]),
+    async (offset: number): Promise<VersePage> => {
+      try {
+        const verses = await getScriptures(filters.topic, offset);
+        return { verses, more: verses.length === PAGE_SIZE };
+      } catch {
+        return { verses: [], more: true };
+      }
+    },
     [filters],
   );
 
@@ -90,12 +100,12 @@ export default function WallScreen() {
     try {
       const page = await getFeed(filters);
       const morePosts = page.length === PAGE_SIZE;
-      const firstVerses = showsVerses && !morePosts ? await versePage(0) : [];
+      const firstVerses = showsVerses && !morePosts ? await versePage(0) : NO_VERSES;
       if (id !== request.current) return; // a newer filter won
       setPosts(page);
       setHasMore(morePosts);
-      setVerses(firstVerses);
-      setHasMoreVerses(firstVerses.length === PAGE_SIZE);
+      setVerses(firstVerses.verses);
+      setHasMoreVerses(firstVerses.more);
     } catch {
       if (id === request.current) setError("We couldn't load The Wall. Pull down to try again.");
     } finally {
@@ -145,18 +155,18 @@ export default function WallScreen() {
       if (!hasMore) {
         const next = await versePage(verses.length);
         if (id !== request.current) return;
-        setVerses((prev) => [...prev, ...next]);
-        setHasMoreVerses(next.length === PAGE_SIZE);
+        setVerses((prev) => [...prev, ...next.verses]);
+        setHasMoreVerses(next.more);
         return;
       }
       const page = await getFeed({ ...filters, before: posts[posts.length - 1].published_at });
       const morePosts = page.length === PAGE_SIZE;
-      const firstVerses = showsVerses && !morePosts ? await versePage(0) : [];
+      const firstVerses = showsVerses && !morePosts ? await versePage(0) : NO_VERSES;
       if (id !== request.current) return;
       setPosts((prev) => [...prev, ...page.filter((p) => !prev.some((q) => q.id === p.id))]);
       setHasMore(morePosts);
-      setVerses(firstVerses);
-      setHasMoreVerses(firstVerses.length === PAGE_SIZE);
+      setVerses(firstVerses.verses);
+      setHasMoreVerses(firstVerses.more);
     } catch {
       // Leave what is shown; the next scroll tries again.
     } finally {
