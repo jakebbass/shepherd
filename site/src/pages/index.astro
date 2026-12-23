@@ -1,4 +1,5 @@
 ---
+import AppPreview from '../components/AppPreview.astro';
 import Crook from '../components/Crook.astro';
 import GetTheApp from '../components/GetTheApp.astro';
 import Base from '../layouts/Base.astro';
@@ -7,15 +8,18 @@ import { launched } from '../config';
 
 <Base>
   <section class="hero">
-    <p class="eyebrow muted">A calm place to pray</p>
-    <h1>Scripture and prayer for the burden you carry, right now.</h1>
-    <p class="lede">
-      Tell Shepherd what weighs on you, in your own words or your own voice. You receive passages of Scripture
-      chosen for it and a prayer you can pray today. If you want, other believers can pray with you, without ever
-      learning who you are.
-    </p>
-    <GetTheApp />
-    {!launched && <p class="small muted">Coming to iPhone and Android.</p>}
+    <div>
+      <p class="eyebrow muted">A calm place to pray</p>
+      <h1>Scripture and prayer for the burden you carry, right now.</h1>
+      <p class="lede">
+        Tell Shepherd what weighs on you, in your own words or your own voice. You receive passages of Scripture
+        chosen for it and a prayer you can pray today. If you want, other believers can pray with you, without ever
+        learning who you are.
+      </p>
+      <GetTheApp />
+      {!launched && <p class="small muted">Coming to iPhone and Android.</p>}
+    </div>
+    <AppPreview />
   </section>
 
   <section class="why" aria-labelledby="why">
@@ -71,8 +75,21 @@ import { launched } from '../config';
 
 <style>
   .hero {
+    display: grid;
+    gap: 2rem;
+    justify-items: center;
     padding: 3rem 0 2.5rem;
+  }
+  .hero > div {
+    justify-self: start;
     max-width: 44rem;
+  }
+  @media (min-width: 56rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      gap: 3.5rem;
+      align-items: center;
+    }
   }
   .eyebrow {
     text-transform: uppercase;
