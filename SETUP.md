@@ -329,5 +329,10 @@ Edit the words in `emails/build.mjs`, never in `dist`. They load the crook from 
 `disciple@truthshepherd.com` with replies to `support@truthshepherd.com`; Cloudflare forwards both to Jake.
 Before the launch email is sent, fill in the two store links and the price line.
 
-Nothing sends yet: the Resend automation and the waitlist trigger come next. The sign-up form promises "One email
-when the app is ready", so its wording has to change before the sequence is turned on.
+Nothing sends yet. To turn the sequence on, in this order:
+
+1. Resend: the templates and the automation on the `waitlist.joined` event (day 0, 3 and 8), tested and enabled.
+2. Supabase SQL editor: run `supabase/migrations/20261223010000_waitlist_emails.sql`, then store a Resend API key with
+   `select vault.create_secret('re_...', 'resend_events_key');` (paste the key there, never in chat).
+3. The site: the sign-up form says it sends a few emails and passes `p_source: 'site-emails'`. Only those sign-ups get
+   the sequence; people who joined when the form promised one email get only the launch email.
