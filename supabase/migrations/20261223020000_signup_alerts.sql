@@ -84,19 +84,29 @@ begin
      and w.emails_started_at <= now() - make_interval(days => step.days);
   if sent >= 10 or (sent >= 1 and sent + campaign >= 80) then return; end if;
 
-  select count(*) filter (where s.kind = 'waitlist' and p.person is null),
-         count(*) filter (where s.kind = 'member' and p.person is null),
+  if not exists (select 1 from private.signups s where not exists
+      (select 1 from private.signup_alert_people p where p.kind = s.kind and p.person = s.person)) then
+    return;
+  end if;
+
+  -- Claim the new people first and write the email from those rows, so someone who joins meanwhile is left for
+  -- the next alert.
+  insert into private.signup_alerts default values returning id into alert;
+  insert into private.signup_alert_people (kind, person, alert_id)
+    select s.kind, s.person, alert from private.signups s on conflict do nothing;
+
+  select count(*) filter (where s.kind = 'waitlist' and p.alert_id = alert),
+         count(*) filter (where s.kind = 'member' and p.alert_id = alert),
          count(*) filter (where s.kind = 'waitlist'),
          count(*) filter (where s.kind = 'member')
     into new_waitlist, new_members, waitlist_total, member_total
-    from private.signups s left join private.signup_alert_people p using (kind, person);
-  if new_waitlist + new_members = 0 then return; end if;
+    from private.signups s join private.signup_alert_people p using (kind, person);
 
   -- Newest 25. App members are counted but never named: their addresses stay in auth.users.
   select string_agg(n.person, E'\n' order by n.created_at desc) into addresses
-    from (select s.person, s.created_at from private.signups s
-           where s.kind = 'waitlist'
-             and not exists (select 1 from private.signup_alert_people p where p.kind = s.kind and p.person = s.person)
+    from (select s.person, s.created_at
+            from private.signups s join private.signup_alert_people p using (kind, person)
+           where s.kind = 'waitlist' and p.alert_id = alert
            order by s.created_at desc limit 25) n;
 
   headline := concat_ws(' and ',
@@ -105,10 +115,6 @@ begin
     case when new_members = 1 then format('new app user (#%s)', member_total)
          when new_members > 1 then format('%s new app users (#%s)', new_members, member_total) end);
   headline := upper(left(headline, 1)) || substr(headline, 2);
-
-  insert into private.signup_alerts default values returning id into alert;
-  insert into private.signup_alert_people (kind, person, alert_id)
-    select s.kind, s.person, alert from private.signups s on conflict do nothing;
 
   -- Plain text on purpose: anyone can type anything into the waitlist form.
   execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 10000)'
