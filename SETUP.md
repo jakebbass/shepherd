@@ -336,3 +336,13 @@ Nothing sends yet. To turn the sequence on, in this order:
    `select vault.create_secret('re_...', 'resend_events_key');` (paste the key there, never in chat).
 3. The site: the sign-up form says it sends a few emails and passes `p_source: 'site-emails'`. Only those sign-ups get
    the sequence; people who joined when the form promised one email get only the launch email.
+
+## 12. Sign-up alerts
+
+An email to you when someone joins the waitlist or makes an app account, with the running total in the subject.
+Run `supabase/migrations/20261223020000_signup_alerts.sql`, then store the address to alert:
+`select vault.create_secret('you@example.com', 'signup_alert_to');`. It uses the same Resend key as step 11.
+
+- Change the address: `select vault.update_secret(id, 'new@example.com') from vault.secrets where name = 'signup_alert_to';`
+- Turn alerts off: `select cron.unschedule('signup-alerts');`
+- On a paid Resend plan, raise the limits (10 alerts, 80 emails a day) in `private.send_signup_alert()`.
