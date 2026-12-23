@@ -12,7 +12,7 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <MembershipProvider>
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         <RootNavigator />
       </MembershipProvider>
     </SessionProvider>

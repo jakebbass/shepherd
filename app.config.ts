@@ -13,8 +13,9 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'shepherd',
-  // Light mode whatever the phone's setting (palettes in src/constants/theme.ts).
-  userInterfaceStyle: 'light',
+  // Follows the phone's light or dark setting; light when it has none
+  // (palettes in src/constants/theme.ts).
+  userInterfaceStyle: 'automatic',
   backgroundColor: '#F7EFE2',
   platforms: ['ios', 'android'],
   ios: {
@@ -22,7 +23,7 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.truthshepherd.app',
     usesAppleSignIn: true,
     supportsTablet: false,
-    // Follows the Home Screen's appearance setting, not the app's (which is always light).
+    // Follows the Home Screen's appearance setting.
     icon: {
       light: './assets/images/icon.png',
       dark: './assets/images/icon-dark.png',
@@ -65,6 +66,11 @@ const config: ExpoConfig = {
         backgroundColor: '#F7EFE2',
         image: './assets/images/splash-icon.png',
         imageWidth: 180,
+        // Linen crook on deep dark sage when the phone is in dark mode.
+        dark: {
+          backgroundColor: '#121812',
+          image: './assets/images/splash-icon-dark.png',
+        },
       },
     ],
   ] as ExpoConfig['plugins'],
