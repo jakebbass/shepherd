@@ -320,3 +320,14 @@ approach launch are all in `site/src/config.ts`.
    say).
 
 Run it locally: `cd site && npm install && npm run dev`, then open http://localhost:4321.
+
+## 11. Waitlist emails
+
+The four emails (welcome, story, what's inside, launch) are built by `node emails/build.mjs` into `emails/dist/`.
+Edit the words in `emails/build.mjs`, never in `dist`. They load the crook from `truthshepherd.com/email/crook.png`
+(`site/public/email/`), so the site has to be deployed before one is sent. They go out from
+`disciple@truthshepherd.com` with replies to `support@truthshepherd.com`; Cloudflare forwards both to Jake.
+Before the launch email is sent, fill in the two store links and the price line.
+
+Nothing sends yet: the Resend automation and the waitlist trigger come next. The sign-up form promises "One email
+when the app is ready", so its wording has to change before the sequence is turned on.
