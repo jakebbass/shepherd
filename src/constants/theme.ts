@@ -1,19 +1,19 @@
 import { StyleSheet } from 'react-native';
 
 // Shepherd design tokens. Calm, text-first (V1 spec section 4), in an earthy
-// palette: sage and linen by day, olive and brown at night. The app is light
+// palette: sage and linen by day, deep dark sage at night. The app is light
 // by default; the dark palette is kept for a later appearance setting.
 const dark = {
-  background: '#1E3504', // deep olive
-  surface: '#384E1D', // moss
-  surfaceRaised: '#4E341D', // bark brown
-  border: '#5E4428', // lifted bark, so outlines and tracks show on moss
+  background: '#121812', // deep dark sage
+  surface: '#212B1F', // dark sage
+  surfaceRaised: '#2E3A2B', // lifted sage
+  border: '#465443', // muted sage, so outlines and tracks show on cards
   cardBorder: 'transparent',
-  tabBar: '#223B05',
-  text: '#F7EFE2', // linen
-  textMuted: '#C9BC9C', // sand, dimmed
+  tabBar: '#0E130E',
+  text: '#F2EEE3', // linen
+  textMuted: '#B9BFA8', // pale sage
   accent: '#E0B973', // wheat gold
-  accentText: '#351B04', // dark soil
+  accentText: '#212B1F', // dark sage
   danger: '#F09A80',
 };
 
