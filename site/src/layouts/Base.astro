@@ -39,7 +39,8 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     <header class="wrap site-header">
       <a href="/" class="brand"><img src="/favicon.png" alt="" width="28" height="28" />{site.name}</a>
       <nav aria-label="Main">
-        <a href="/support">Support</a>
+        <a href="/why">Our why</a>
+        <a href="/support" class="wide">Support</a>
         <a href="/download" class="button">Get the app</a>
       </nav>
     </header>
@@ -49,7 +50,8 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     </main>
 
     <footer class="wrap site-footer">
-      <nav aria-label="Legal">
+      <nav aria-label="Footer">
+        <a href="/why">Why we built Shepherd</a>
         <a href="/privacy">Privacy</a>
         <a href="/consumer-health-data">Consumer health data</a>
         <a href="/terms">Terms</a>
@@ -89,6 +91,9 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     align-items: center;
     gap: 1rem;
   }
+  .site-header nav a {
+    white-space: nowrap;
+  }
   .site-header nav a:not(.button) {
     color: var(--text);
     text-decoration: none;
@@ -110,8 +115,20 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     color: var(--muted);
   }
   @media (max-width: 30rem) {
-    .site-header nav a:not(.button) {
+    .site-header nav a.wide {
       display: none;
+    }
+    .site-header {
+      flex-wrap: wrap;
+    }
+    .site-header,
+    .site-header nav {
+      gap: 0.75rem;
+    }
+    .site-header .button {
+      min-height: 44px;
+      padding: 0 1rem;
+      font-size: 0.95rem;
     }
   }
 </style>

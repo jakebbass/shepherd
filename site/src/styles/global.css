@@ -9,6 +9,8 @@
   --accent: #5c6b45; /* sage */
   --accent-text: #faf9f6;
   --olive: #1e3504;
+  --band: var(--olive); /* the one deep panel on a page */
+  --band-text: #f7efe2;
   --danger: #b3261e;
 
   --radius: 12px;
@@ -20,6 +22,7 @@
   :root {
     --background: #1e3504;
     --surface: #384e1d;
+    --band: var(--surface);
     --sand: #4e341d;
     --border: #5e4428;
     --text: #f7efe2;
