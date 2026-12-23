@@ -66,6 +66,28 @@ export async function getTopics() {
   return (data ?? []) as Topic[];
 }
 
+/**
+ * Starter Scripture for a subject (or a mix of all of them). Not a member's
+ * post: no author, Amens or menu. Verse text is the World English Bible.
+ */
+export type WallScripture = {
+  id: number;
+  reference: string;
+  content: string;
+  topic_slug: string;
+  topic_label: string;
+};
+
+export async function getScriptures(topic: string | null, offset = 0) {
+  const { data, error } = await supabase.rpc('get_wall_scriptures', {
+    p_topic: topic,
+    p_limit: PAGE_SIZE,
+    p_offset: offset,
+  });
+  if (error) throw error;
+  return (data ?? []) as WallScripture[];
+}
+
 export async function getWallQuota(): Promise<WallQuota | null> {
   const { data, error } = await supabase.rpc('my_wall_quota');
   if (error) {

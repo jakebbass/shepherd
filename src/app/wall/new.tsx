@@ -48,9 +48,6 @@ export default function NewPostScreen() {
 
   const words = countWords(text);
   const tooLong = words > MAX_WORDS;
-  // Topics help members find testimonies about the struggle they're in
-  // (GUESS: offered on Testimony and Answered Prayer, not on Scripture).
-  const topicApplies = category !== 'scripture';
   const nameLabel = profile?.first_name
     ? `${profile.first_name}${profile.last_initial ? ` ${profile.last_initial.toUpperCase()}.` : ''}`
     : null;
@@ -64,7 +61,7 @@ export default function NewPostScreen() {
       const r = await createPost({
         category,
         body: text,
-        topic: topicApplies ? topic : null,
+        topic,
         display_mode: showName && nameLabel ? 'first_name' : 'anonymous',
         source_request_id: sourceRequestId ?? null,
       });
@@ -153,10 +150,12 @@ export default function NewPostScreen() {
         </Small>
       </View>
 
-      {topicApplies && topics.length ? (
+      {topics.length ? (
         <View style={{ gap: spacing.sm }}>
           <Small muted>TOPIC (OPTIONAL)</Small>
-          <Small muted>Helps someone walking through the same thing find your story.</Small>
+          <Small muted>
+            Helps someone walking through the same thing find your {category === 'scripture' ? 'verse' : 'story'}.
+          </Small>
           <ChipWrap options={topics.map((t) => ({ value: t.slug, label: t.label }))} value={topic} onChange={setTopic} />
         </View>
       ) : null}
