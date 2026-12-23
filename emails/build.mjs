@@ -143,6 +143,7 @@ const page = ({ subject, preview, body }) => `<!doctype html>
 <body class="page" style="margin:0;padding:0;background:#f7efe2">
 <div style="display:none;max-height:0;overflow:hidden">${preview}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>
 <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f7efe2" style="background:#f7efe2"><tr><td align="center">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
 <tr><td bgcolor="#212b1f" style="background:#212b1f">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -161,6 +162,7 @@ ${body.map((b) => b.html).join('\n')}
 <p class="muted" style="margin:0;color:#5f6a4d;font:400 14px/1.55 ${sans}">Shepherd · ${POSTAL_ADDRESS}</p>
 </td></tr>
 </table>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
 </body>
 </html>

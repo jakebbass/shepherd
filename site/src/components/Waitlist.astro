@@ -19,7 +19,7 @@ const ready = Boolean(supabase.publishableKey);
     <input id="waitlist-website" name="website" type="text" tabindex="-1" autocomplete="off" />
   </div>
   <p class="status small muted" role="status">
-    {ready ? 'One email when the app is ready. Nothing else.' : <>Sign-ups open soon. Until then, write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</>}
+    {ready ? 'A few short emails while we build, and one when the app is ready. Unsubscribe any time.' : <>Sign-ups open soon. Until then, write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</>}
   </p>
 </form>
 
@@ -68,11 +68,13 @@ const ready = Boolean(supabase.publishableKey);
         const res = await fetch(`${form.dataset.url}/rest/v1/rpc/join_waitlist`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: form.dataset.key! },
-          body: JSON.stringify({ p_email: email }),
+          // 'site-emails' marks people who joined under the wording above. Only they get the email sequence
+          // (supabase/migrations/20261223010000_waitlist_emails.sql).
+          body: JSON.stringify({ p_email: email, p_source: 'site-emails' }),
         });
         if (!res.ok) throw new Error(String(res.status));
         form.reset();
-        status.textContent = 'Thank you. We will write once, when Shepherd is ready.';
+        status.textContent = 'Thank you. Check your inbox for a short welcome from Jake.';
       } catch {
         status.textContent = 'That did not go through. Please check the address and try again.';
       } finally {
