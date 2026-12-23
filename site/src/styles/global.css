@@ -1,4 +1,4 @@
-/* The app's earthy palette (src/constants/theme.ts): linen and sage by day, olive at night. */
+/* The app's earthy palette (src/constants/theme.ts): linen and sage by day, deep dark sage at night. */
 :root {
   --background: #f7efe2; /* linen */
   --surface: #faf9f6; /* paper */
@@ -8,9 +8,9 @@
   --muted: #5f6a4d;
   --accent: #5c6b45; /* sage */
   --accent-text: #faf9f6;
-  --olive: #1e3504;
-  --band: var(--olive); /* the one deep panel on a page */
-  --band-text: #f7efe2;
+  --deep-sage: #212b1f;
+  --band: var(--deep-sage); /* the one deep panel on a page */
+  --band-text: #f2eee3;
   --danger: #b3261e;
 
   --radius: 12px;
@@ -20,15 +20,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #1e3504;
-    --surface: #384e1d;
+    --background: #121812; /* deep dark sage */
+    --surface: #212b1f; /* dark sage */
     --band: var(--surface);
-    --sand: #4e341d;
-    --border: #5e4428;
-    --text: #f7efe2;
-    --muted: #c9bc9c;
+    --sand: #2e3a2b; /* lifted sage */
+    --border: #465443;
+    --text: #f2eee3; /* linen */
+    --muted: #b9bfa8; /* pale sage */
     --accent: #e0b973; /* wheat gold */
-    --accent-text: #351b04;
+    --accent-text: #212b1f;
+    --band-text: #f2eee3;
     --danger: #f09a80;
   }
 }
