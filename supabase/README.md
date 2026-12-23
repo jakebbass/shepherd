@@ -16,6 +16,7 @@
 - `migrations/20261218080000_notification_settings.sql` + `tests/test_notifications_and_deletion.sql` (16 checks, fresh DB after the stub and every migration): notification settings, see "Notification settings" below, and a full account deletion with one of everything. Apply after the Wall live migration.
 - `migrations/20261221000000_waitlist.sql` + `tests/test_waitlist.sql` (9 checks, fresh DB after the stub and every migration): the truthshepherd.com launch waitlist. `waitlist` has RLS on and no policies; the site adds addresses only through `join_waitlist(p_email)` (anon allowed, same answer for new and repeat addresses). Read it in the dashboard.
 - `migrations/20261223000000_wall_scriptures.sql` + `tests/test_wall_scriptures.sql` (14 checks, fresh DB after the stub and every migration): starter Scriptures on the Wall by subject, see "Wall Scriptures" below. Built by `scripts/build-wall-scriptures.py`. Apply after the waitlist migration.
+- `migrations/20261223010000_waitlist_emails.sql` + `tests/test_waitlist_emails.sql` (11 checks, fresh DB after the stub and every migration): sends each `site-emails` sign-up to Resend as a `waitlist.joined` event, at most 30 people a day, retried up to 3 times. Does nothing until Vault has `resend_events_key`. See SETUP.md step 11.
 - Wall moderation rules follow the spec "Shepherd V1: Wall reporting, blocking and moderation" (https://claude.ai/artifact/241nqvLvRjVjc4kQrcK87Y).
 
 ## How privacy is enforced
