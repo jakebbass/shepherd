@@ -77,6 +77,7 @@ import video from '../assets/app-preview.mp4?url';
     const video = figure.querySelector('video')!;
     const button = figure.querySelector('button')!;
     let loading: Promise<void> | undefined;
+    let visible = false;
     let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // iPhones only stream video from servers that answer range requests, and Cloudflare's static
@@ -97,7 +98,8 @@ import video from '../assets/app-preview.mp4?url';
     // If the download fails or the phone refuses to autoplay, the poster and play button stay.
     const play = () =>
       load()
-        .then(() => video.play())
+        // The visitor may have scrolled away during the download.
+        .then(() => (visible ? video.play() : undefined))
         .catch(() => {});
 
     const show = () => {
@@ -115,7 +117,8 @@ import video from '../assets/app-preview.mp4?url';
 
     new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) video.pause();
+        visible = entry.isIntersecting;
+        if (!visible) video.pause();
         else if (!stopped) play();
       },
       { threshold: 0.25 },
