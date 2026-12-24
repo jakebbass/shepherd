@@ -1,0 +1,127 @@
+---
+// A silent, captioned loop of the real app. The poster is all that loads until the loop is on screen.
+import poster from '../assets/app-preview.jpg';
+import video from '../assets/app-preview.mp4?url';
+---
+
+<figure class="preview">
+  <video
+    muted
+    loop
+    playsinline
+    preload="none"
+    width="1080"
+    height="1620"
+    poster={poster.src}
+    data-src={video}
+    aria-label="The Shepherd app: typing a burden, receiving Scripture and a prayer, asking others to pray without giving a name, and reading Scripture about anger."
+  ></video>
+  <button type="button" aria-label="Play the app preview" hidden>
+    <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg>
+    <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"></path></svg>
+  </button>
+</figure>
+
+<style>
+  .preview {
+    position: relative;
+    margin: 0;
+    width: 100%;
+    max-width: 20rem;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    border-radius: calc(var(--radius) * 1.5);
+    background: var(--deep-sage);
+  }
+  button {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(33 43 31 / 0.8);
+    color: #f2eee3;
+    cursor: pointer;
+  }
+  button[hidden] {
+    display: none;
+  }
+  button:focus-visible {
+    outline: 3px solid #e0b973;
+    outline-offset: 2px;
+  }
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pause,
+  .playing .play {
+    display: none;
+  }
+  .playing .pause {
+    display: block;
+  }
+</style>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('.preview')) {
+    const video = figure.querySelector('video')!;
+    const button = figure.querySelector('button')!;
+    let loading: Promise<void> | undefined;
+    let visible = false;
+    let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // iPhones only stream video from servers that answer range requests, and Cloudflare's static
+    // assets don't, so the (small) file is fetched whole and played from memory.
+    const load = () =>
+      (loading ??= fetch(video.dataset.src!)
+        .then((response) => {
+          if (!response.ok) throw new Error(`Preview: ${response.status}`);
+          return response.blob();
+        })
+        .then((blob) => {
+          video.src = URL.createObjectURL(blob);
+        })
+        .catch((error) => {
+          loading = undefined;
+          throw error;
+        }));
+    // If the download fails or the phone refuses to autoplay, the poster and play button stay.
+    const play = () =>
+      load()
+        // The visitor may have scrolled away during the download.
+        .then(() => (visible ? video.play() : undefined))
+        .catch(() => {});
+
+    const show = () => {
+      figure.classList.toggle('playing', !video.paused);
+      button.setAttribute('aria-label', video.paused ? 'Play the app preview' : 'Pause the app preview');
+    };
+    video.addEventListener('play', show);
+    video.addEventListener('pause', show);
+    button.addEventListener('click', () => {
+      stopped = !video.paused;
+      if (stopped) video.pause();
+      else play();
+    });
+    button.hidden = false;
+
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (!visible) video.pause();
+        else if (!stopped) play();
+      },
+      { threshold: 0.25 },
+    ).observe(figure);
+  }
+</script>
