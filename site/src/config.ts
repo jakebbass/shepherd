@@ -10,6 +10,9 @@ export const site = {
   supportEmail: 'support@truthshepherd.com',
 };
 
+// The invitation above the waitlist form. Set to 0 once that many have joined to pray, and it disappears.
+export const foundingPrayers = 100;
+
 export const app = {
   bundleId: 'com.truthshepherd.app', // same as app.config.ts (iOS bundleIdentifier and Android package)
 

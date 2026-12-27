@@ -337,6 +337,18 @@ Nothing sends yet. To turn the sequence on, in this order:
 3. The site: the sign-up form says it sends a few emails and passes `p_source: 'site-emails'`. Only those sign-ups get
    the sequence; people who joined when the form promised one email get only the launch email.
 
+**Where sign-ups come from.** Run `supabase/migrations/20261227200000_waitlist_channel.sql` (before or right after the
+site deploys). Share tagged links: `truthshepherd.com/?from=instagram`, `?from=facebook`, `?from=tiktok`,
+`?from=grace-church`. To see the results:
+
+```sql
+select coalesce(channel, 'unknown') as channel, count(*), count(*) filter (where wants_to_pray) as will_pray
+  from public.waitlist group by 1 order by 2 desc;
+```
+
+Regular updates may only go to people with `updates_ok = true`; earlier sign-ups were told they would hear nothing more
+until launch. Visits are counted in Cloudflare > Web Analytics.
+
 ## 12. Sign-up alerts
 
 An email to you when someone joins the waitlist or makes an app account, with the running total in the subject.

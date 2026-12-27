@@ -1,45 +1,103 @@
 ---
 // Email sign-up before launch. Sends the address to Supabase's join_waitlist() RPC
-// (supabase/migrations/20261221000000_waitlist.sql) with the public publishable key.
-import { site, supabase } from '../config';
+// (supabase/migrations/20261227200000_waitlist_channel.sql) with the public publishable key.
+import { foundingPrayers, site, supabase } from '../config';
 
 const ready = Boolean(supabase.publishableKey);
 ---
 
 <form class="waitlist" data-url={supabase.url} data-key={supabase.publishableKey}>
-  <label for="waitlist-email">Get an email when Shepherd opens</label>
-  <div class="row">
-    <input id="waitlist-email" name="email" type="email" autocomplete="email" required maxlength="254"
-      placeholder="you@example.com" disabled={!ready} />
-    <button class="button" type="submit" disabled={!ready}>Notify me</button>
-  </div>
+  {
+    foundingPrayers && (
+      <div class="invite">
+        <h2>Be one of the first {foundingPrayers} to pray</h2>
+        <p>
+          We’re looking for {foundingPrayers} people who will pray for someone they may never meet. Join the waitlist and
+          we’ll email you the day Shepherd opens.
+        </p>
+      </div>
+    )
+  }
+  <label for="waitlist-email">Your email</label>
+  <input id="waitlist-email" name="email" type="email" autocomplete="email" required maxlength="254"
+    placeholder="you@example.com" disabled={!ready} />
+  <label class="check">
+    <input name="pray" type="checkbox" disabled={!ready} />
+    I’d like to pray for others when it opens
+  </label>
+  <button class="button" type="submit" disabled={!ready}>Join the waitlist</button>
   {/* Bots fill every field; people never see this one. */}
   <div class="visually-hidden" aria-hidden="true">
     <label for="waitlist-website">Leave this empty</label>
     <input id="waitlist-website" name="website" type="text" tabindex="-1" autocomplete="off" />
   </div>
   <p class="status small muted" role="status">
-    {ready ? 'A few short emails while we build, and one when the app is ready. Unsubscribe any time.' : <>Sign-ups open soon. Until then, write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</>}
+    {ready ? 'A few short emails to start, an update every couple of weeks, and one the day it opens. Unsubscribe any time.' : <>Sign-ups open soon. Until then, write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</>}
   </p>
 </form>
 
+<div class="joined card" tabindex="-1" hidden>
+  <h2>Thank you. You’re on the list.</h2>
+  <p>Look for a short welcome from Jake in your inbox.</p>
+  <p><strong>Know someone who prays?</strong> Send them this.</p>
+  <button class="button share" type="button" data-url={`${site.url}/?from=friend`}>Share Shepherd</button>
+  <p class="shared small muted" role="status"></p>
+</div>
+
 <style>
-  .waitlist {
+  .waitlist:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
     max-width: 30rem;
   }
+  .invite h2 {
+    margin: 0 0 0.25rem;
+  }
+  .invite p {
+    margin: 0 0 0.5rem;
+  }
   label {
     font-weight: 600;
   }
-  .row {
+  .check {
     display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    font-weight: 400;
+  }
+  .check input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .waitlist .button {
+    justify-self: start;
+  }
+  .joined {
+    max-width: 30rem;
+  }
+  .joined:focus {
+    outline: none;
+  }
+  .joined h2 {
+    margin: 0 0 0.5rem;
+  }
+  .joined p {
+    margin: 0 0 0.75rem;
+  }
+  .joined .shared {
+    margin: 0.5rem 0 0;
+    overflow-wrap: anywhere;
+  }
+  .shared:empty {
+    display: none;
   }
   input[type='email'] {
-    flex: 1 1 14rem;
+    width: 100%;
     min-height: 48px;
     padding: 0 1rem;
     border: 1px solid var(--border);
@@ -54,27 +112,75 @@ const ready = Boolean(supabase.publishableKey);
 </style>
 
 <script>
+  // Where this visit came from: our own tag (?from=instagram) or else the site that linked here. Kept only for
+  // this browser tab, so it survives a visit to another page before signing up. No cookies.
+  const KEY = 'shepherd-from';
+  function channel(): string {
+    const params = new URLSearchParams(location.search);
+    let from = params.get('from') || params.get('utm_source') || '';
+    try {
+      from ||= sessionStorage.getItem(KEY) ?? '';
+      if (!from && document.referrer) {
+        const host = new URL(document.referrer).hostname;
+        if (host !== location.hostname) from = host.replace(/^www\./, '');
+      }
+      if (from) sessionStorage.setItem(KEY, from);
+    } catch {
+      // Storage switched off: the tag still counts on the page it arrived on.
+    }
+    return from;
+  }
+  const from = channel();
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button.share')) {
+    const shared = button.parentElement!.querySelector<HTMLElement>('.shared')!;
+    const url = button.dataset.url!;
+    const text =
+      'This is Shepherd, a prayer app that opens soon. You share what you’re carrying and get Scripture, a prayer, ' +
+      'and people who will pray for you. They’re looking for people willing to pray for others.';
+    button.addEventListener('click', async () => {
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: 'Shepherd', text, url });
+        } else {
+          await navigator.clipboard.writeText(`${text} ${url}`);
+          shared.textContent = 'Copied. Paste it into a message.';
+        }
+      } catch (error) {
+        if ((error as Error).name !== 'AbortError') shared.textContent = `Copy this link: ${url}`;
+      }
+    });
+  }
+
   for (const form of document.querySelectorAll<HTMLFormElement>('form.waitlist')) {
     const status = form.querySelector<HTMLElement>('.status')!;
     const button = form.querySelector<HTMLButtonElement>('button')!;
+    const joined = form.nextElementSibling as HTMLElement;
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const data = new FormData(form);
       if (data.get('website')) return; // honeypot
       const email = String(data.get('email') ?? '').trim();
+      // 'site-emails' marks people who joined under wording that promises emails. Only they get the sequence
+      // (supabase/migrations/20261223010000_waitlist_emails.sql).
+      const basics = { p_email: email, p_source: 'site-emails' };
+      const join = (body: object) =>
+        fetch(`${form.dataset.url}/rest/v1/rpc/join_waitlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: form.dataset.key! },
+          body: JSON.stringify(body),
+        });
       button.disabled = true;
       status.textContent = 'Adding you…';
       try {
-        const res = await fetch(`${form.dataset.url}/rest/v1/rpc/join_waitlist`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: form.dataset.key! },
-          // 'site-emails' marks people who joined under the wording above. Only they get the email sequence
-          // (supabase/migrations/20261223010000_waitlist_emails.sql).
-          body: JSON.stringify({ p_email: email, p_source: 'site-emails' }),
-        });
+        let res = await join({ ...basics, p_channel: from, p_pray: data.has('pray'), p_updates: true });
+        // The database is updated separately from the site; never lose a sign-up over the extra details.
+        if (res.status === 404) res = await join(basics);
         if (!res.ok) throw new Error(String(res.status));
         form.reset();
-        status.textContent = 'Thank you. Check your inbox for a short welcome from Jake.';
+        form.hidden = true;
+        joined.hidden = false;
+        joined.focus();
       } catch {
         status.textContent = 'That did not go through. Please check the address and try again.';
       } finally {
