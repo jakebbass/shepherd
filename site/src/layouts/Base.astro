@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { app, site } from '../config';
+import { app, launched, site } from '../config';
 
 interface Props {
   title?: string;
@@ -11,7 +11,7 @@ interface Props {
 
 const { title, description = site.tagline, noindex = false } = Astro.props;
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tagline}`;
-const canonical = new URL(Astro.url.pathname, site.url).href;
+const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/', site.url).href;
 ---
 
 <!doctype html>
@@ -30,7 +30,11 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL('/icon.png', site.url).href} />
+    <meta property="og:image" content={new URL('/share.png', site.url).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${site.name}. ${site.tagline}`} />
+    <meta name="twitter:card" content="summary_large_image" />
     {noindex && <meta name="robots" content="noindex" />}
     {/* Safari on iPhone shows an "Open / Get" banner for the app once it is in the App Store. */}
     {app.appStoreId && <meta name="apple-itunes-app" content={`app-id=${app.appStoreId}`} />}
@@ -41,7 +45,7 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
       <nav aria-label="Main">
         <a href="/why">Our why</a>
         <a href="/support" class="wide">Support</a>
-        <a href="/download" class="button">Get the app</a>
+        <a href="/download" class="button">{launched ? 'Get the app' : <span>Join<span class="wide"> the waitlist</span></span>}</a>
       </nav>
     </header>
 
@@ -115,7 +119,7 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
     color: var(--muted);
   }
   @media (max-width: 30rem) {
-    .site-header nav a.wide {
+    .site-header nav .wide {
       display: none;
     }
     .site-header {

@@ -13,9 +13,9 @@ const qr = await QRCode.toString(`${site.url}/download`, {
 });
 ---
 
-<Base title="Get the app" description="Download Shepherd for iPhone or Android.">
+<Base title={launched ? 'Get the app' : 'Join the waitlist'} description={launched ? 'Download Shepherd for iPhone or Android.' : 'Shepherd is almost ready for iPhone and Android. Join the waitlist.'}>
   <section class="prose download" data-ios={appStoreUrl} data-android={playStoreUrl}>
-    <h1>Get Shepherd</h1>
+    <h1>{launched ? 'Get Shepherd' : 'Shepherd is almost ready'}</h1>
     {
       launched ? (
         <>
@@ -28,7 +28,7 @@ const qr = await QRCode.toString(`${site.url}/download`, {
         </>
       ) : (
         <>
-          <p>Shepherd is almost ready. Leave your email and we will write once, the day it opens.</p>
+          <p>It’s coming to iPhone and Android.</p>
           <GetTheApp />
         </>
       )
