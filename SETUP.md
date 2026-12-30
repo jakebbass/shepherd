@@ -275,6 +275,24 @@ Known problems (Dec 20, latest Xcode + Expo SDK 58):
 - `react-native-purchases` is pinned to 11.1.x on purpose: 12.x installs on iOS only through Swift Package
   Manager, so `pod install` fails with "could not find compatible versions for pod PurchasesHybridCommon".
 
+## 8c. Run it on your own iPhone with a free Apple account
+
+Without the paid developer account, Xcode stops with "Personal development teams ... do not support the Sign In
+with Apple and Push Notifications capabilities". This setting builds without those two, as `com.truthshepherd.app.dev`.
+Sign in with an email code. Apple sign-in, push and purchases don't work in this build.
+
+1. Add your account in Xcode > Settings > **Accounts**. Put its Personal Team ID in `.env.local` as
+   `IOS_PERSONAL_TEAM_ID=...` (it is `DEVELOPMENT_TEAM` in `ios/Shepherd.xcodeproj/project.pbxproj` once you pick
+   the team under Signing & Capabilities).
+2. `npx expo prebuild -p ios --clean`, then `npx expo start --dev-client` and leave it running.
+3. Plug in the iPhone, open `ios/Shepherd.xcworkspace`, choose the **Shepherd** scheme and your iPhone, press **Run**.
+   Phone and Mac must be on the same Wi-Fi.
+4. If asked on the phone: turn on Settings > Privacy & Security > **Developer Mode**, and trust the developer under
+   Settings > General > **VPN & Device Management**. Allow local network access when the app asks.
+
+The free signature lasts 7 days; press Run again to renew it. Once the paid account is active, delete
+`IOS_PERSONAL_TEAM_ID` from `.env.local` and repeat step 2.
+
 ## 9. Before launch (not needed to test)
 
 - Write the full Terms, Privacy Policy and **Consumer Health Data Privacy Policy** into `site/src/pages/`

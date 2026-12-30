@@ -1,10 +1,24 @@
 import type { ExpoConfig } from 'expo/config';
+import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
 
 // Values that differ per developer or per environment come from .env
 // (see .env.example). Only EXPO_PUBLIC_* values reach the app bundle, and
 // those are all safe to ship: the Supabase publishable key and OAuth client
 // ids are public by design. Never put a service-role key here.
 const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
+
+// Set only in .env.local, to run on a real iPhone with a free Apple account
+// (SETUP.md 8c). Apple doesn't let a free "Personal Team" sign apps that use
+// Sign in with Apple or push, so both are left out. The separate bundle ID
+// keeps the real one unclaimed for the paid developer account.
+const personalTeamId = process.env.IOS_PERSONAL_TEAM_ID;
+
+// Expo applies expo-apple-authentication's plugin even when it isn't listed, so remove what it adds.
+const withoutAppleSignIn: ConfigPlugin = (c) =>
+  withEntitlementsPlist(c, (mod) => {
+    delete mod.modResults['com.apple.developer.applesignin'];
+    return mod;
+  });
 
 const config: ExpoConfig = {
   name: 'Shepherd',
@@ -20,8 +34,9 @@ const config: ExpoConfig = {
   platforms: ['ios', 'android'],
   ios: {
     // Matches the truthshepherd.com domain (decided 2026-12-21). It cannot change once the app is in App Store Connect.
-    bundleIdentifier: 'com.truthshepherd.app',
-    usesAppleSignIn: true,
+    bundleIdentifier: personalTeamId ? 'com.truthshepherd.app.dev' : 'com.truthshepherd.app',
+    ...(personalTeamId ? { appleTeamId: personalTeamId } : {}),
+    usesAppleSignIn: !personalTeamId,
     supportsTablet: false,
     // Follows the Home Screen's appearance setting.
     icon: {
@@ -42,7 +57,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    'expo-apple-authentication',
+    personalTeamId ? withoutAppleSignIn : 'expo-apple-authentication',
     [
       'expo-audio',
       {
@@ -53,6 +68,7 @@ const config: ExpoConfig = {
       'expo-notifications',
       {
         color: '#5C6B45',
+        enableRemoteNotifications: !personalTeamId,
       },
     ],
     // Google needs the reversed iOS client id as a URL scheme. Until it is
