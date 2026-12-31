@@ -46,7 +46,7 @@ export async function registerPushToken(userId: string): Promise<string | null> 
 
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   if (!projectId) {
-    console.warn('[push] No EAS project id. Run `npx eas-cli@latest init` and set EAS_PROJECT_ID.');
+    console.warn('[push] No EAS project id. Set it in app.config.ts (SETUP.md step 1).');
     return null;
   }
 

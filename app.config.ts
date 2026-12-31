@@ -9,6 +9,7 @@ const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
 const config: ExpoConfig = {
   name: 'Shepherd',
   slug: 'shepherd',
+  owner: 'jake_shepherd',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -23,6 +24,8 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.truthshepherd.app',
     usesAppleSignIn: true,
     supportsTablet: false,
+    // Only standard HTTPS encryption, so App Store Connect doesn't ask about export compliance on every build.
+    config: { usesNonExemptEncryption: false },
     // Follows the Home Screen's appearance setting.
     icon: {
       light: './assets/images/icon.png',
@@ -80,8 +83,8 @@ const config: ExpoConfig = {
   },
   extra: {
     eas: {
-      // Filled in by `npx eas-cli@latest init`. Needed for Expo push tokens.
-      projectId: process.env.EAS_PROJECT_ID,
+      // expo.dev/accounts/jake_shepherd/projects/shepherd. Not secret. EAS builds and Expo push tokens need it.
+      projectId: '0052ec36-42c8-441f-a662-14f39ecc928a',
     },
   },
 };
