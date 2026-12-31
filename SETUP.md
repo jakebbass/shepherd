@@ -22,10 +22,8 @@ old ID needs the new one:
 
 ## 1. Expo / EAS (free)
 
-1. Create an account at expo.dev if you don't have one.
-2. In this folder: `npm install`, then `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
-3. It warns that it can't write to `app.config.ts`; that's expected. Send Claude the **Project ID** (also on
-   expo.dev > your project). It isn't secret and goes in `app.config.ts`. Builds and push tokens need it.
+Done (Dec 31): the project is [jake_shepherd/shepherd](https://expo.dev/accounts/jake_shepherd/projects/shepherd) and its ID
+is in `app.config.ts`. On a new computer, run `npm install`, then `npx eas-cli@latest login`.
 
 ## 2. Supabase keys (2 minutes)
 

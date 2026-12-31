@@ -9,6 +9,7 @@ const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
 const config: ExpoConfig = {
   name: 'Shepherd',
   slug: 'shepherd',
+  owner: 'jake_shepherd',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -82,9 +83,8 @@ const config: ExpoConfig = {
   },
   extra: {
     eas: {
-      // From `npx eas-cli@latest init`; EAS builds and Expo push tokens need it. Not secret. EAS CLI doesn't read
-      // .env files, so put the id itself here (SETUP.md step 1).
-      projectId: process.env.EAS_PROJECT_ID,
+      // expo.dev/accounts/jake_shepherd/projects/shepherd. Not secret. EAS builds and Expo push tokens need it.
+      projectId: '0052ec36-42c8-441f-a662-14f39ecc928a',
     },
   },
 };
