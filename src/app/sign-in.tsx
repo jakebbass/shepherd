@@ -54,7 +54,7 @@ export default function SignIn() {
       <Screen>
         <Title>Setup needed</Title>
         <Body muted>
-          Shepherd can’t reach Supabase yet. Copy .env.example to .env.local, fill in {missingEnv.join(', ')}, then
+          Shepherd can’t reach Supabase yet. Set {missingEnv.join(', ')} in .env, then
           restart with `npx expo start --clear`.
         </Body>
       </Screen>

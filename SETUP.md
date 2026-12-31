@@ -1,7 +1,7 @@
 # Shepherd: setup only you can do
 
 Everything below needs your accounts. Steps are in order; each one says where to click.
-Nothing here needs code changes. Public IDs (Supabase URL, Google client IDs) are already in `.env`, which is committed. Keys go in `.env.local`, which git ignores.
+Nothing here needs code changes. Public IDs (Supabase URL, Google client IDs) are already in `.env`, which is committed. Secret keys only ever go in the dashboards.
 
 ## 0. Bundle ID: `com.truthshepherd.app` (decided 2026-12-21)
 
@@ -24,15 +24,13 @@ old ID needs the new one:
 
 1. Create an account at expo.dev if you don't have one.
 2. In this folder: `npm install`, then `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
-3. Copy the **Project ID** it prints (also on expo.dev > your project) into `.env.local` as `EAS_PROJECT_ID`.
-   Push tokens don't work without it.
+3. It warns that it can't write to `app.config.ts`; that's expected. Send Claude the **Project ID** (also on
+   expo.dev > your project). It isn't secret and goes in `app.config.ts`. Builds and push tokens need it.
 
 ## 2. Supabase keys (2 minutes)
 
-1. `cp .env.example .env.local`
-2. Supabase dashboard > Project Settings > API Keys. Copy the **publishable** key (`sb_publishable_...`;
-   the legacy `anon` key also works) into `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-   **Never** use the `service_role` / secret key in the app.
+Done (Dec 31): the project URL and **publishable** key are in `.env`, because EAS builds can't see `.env.local`.
+**Never** use the `service_role` / secret key in the app.
 
 ## 3. Email one-time code (5 minutes)
 
@@ -57,7 +55,7 @@ old ID needs the new one:
    (EAS can also create this for you on the first `eas build`; still tick the capability.)
 2. Supabase > Authentication > Sign In / Providers > **Apple**: enable it, and put the bundle ID in
    **Client IDs**. Leave the secret key empty: native iOS sign-in doesn't need one.
-3. Apple sign-in only works on a real iPhone in a development build (not the simulator, not Expo Go).
+3. Test Apple sign-in on a real iPhone with a TestFlight build (step 8).
 4. **Account deletion key** (Apple requires apps to revoke Sign in with Apple when someone deletes their
    account). Certificates, Identifiers & Profiles > **Keys** > **+**, tick **Sign in with Apple**, configure
    it for your App ID, register, and download the `.p8` file (you can only download it once). Then in
@@ -114,7 +112,7 @@ old ID needs the new one:
    (or ask Claude to deploy it for you). `--no-verify-jwt` is right here: the shared secret does the checking.
 5. Optional: if you turn on "Enhanced push security" at expo.dev > Project > Credentials, add the access token
    as a function secret named `EXPO_ACCESS_TOKEN` (Supabase > Edge Functions > Secrets).
-6. To test: two phones with development builds, both signed in. On phone B, Prayer Room > Available to Pray ON.
+6. To test: two phones with TestFlight builds (step 8), both signed in. On phone B, Prayer Room > Available to Pray ON.
    On phone A, use Refuge and tap Ping Intercessors. Phone B should get "Prayer Request Received" within a few seconds.
 
 ## 7. Refuge: AI keys, the Edge Function and the Scripture library
@@ -222,7 +220,7 @@ Nobody is asked to pay until you turn on `enforce_subscription` (step 10), so th
    - **Product catalog > Products > Import** both products, attach both to the `member` entitlement, and put
      `shepherd_monthly` in the Monthly package and `shepherd_annual` in the Annual package.
    - Send Claude the app's **public SDK key** (`appl_...`, under API keys). It's public; it goes in `.env`.
-10. Make a new development build (the RevenueCat SDK is native code) and test with a **Sandbox Apple Account**
+10. Once the public key is in `.env`, make a new TestFlight build (step 8) and test with a **Sandbox Apple Account**
     (App Store Connect > Users and Access > Sandbox). To make membership required for everyone, run
     `update app_settings set enforce_subscription = true;`. Accounts made before the membership migration keep
     their app-side free month until it ends.
@@ -233,17 +231,19 @@ offer for new customers), connect Play to RevenueCat with a service account and 
 notifications (RevenueCat's Google Play setup page walks through it), attach the products like step 9, and
 send Claude the `goog_...` public key.
 
-## 8. Run it on your phone
+## 8. Run it on your phone (TestFlight)
 
-Sign-in with Apple/Google and push need a **development build** (Expo Go can't load these native modules):
+Apple sign-in, push and test purchases all work in a TestFlight build. Create the app in App Store Connect first,
+so you choose its name. Then, from this folder:
 
 ```bash
-npx eas-cli@latest build --profile development --platform ios   # or android
-npx expo start --dev-client
+npx eas-cli@latest build --platform ios --profile production --auto-submit
 ```
 
-Install the build from the link EAS gives you, open it, and scan the QR code from `expo start`.
-Email-code sign-in also works in the iOS simulator / Android emulator with the same development build.
+Sign in with your Apple ID when asked, and say yes to letting EAS make the distribution certificate, provisioning
+profile, push key and App Store Connect API key. When Apple finishes processing it, App Store Connect > your app >
+**TestFlight** > Internal Testing: add yourself, then install it from the TestFlight app. Purchases there are free
+test purchases. For quick code changes, run it from Xcode instead (8b).
 
 ## 8b. Run it in the iOS Simulator on a Mac (no Apple developer account needed)
 
@@ -252,8 +252,7 @@ Email-code sign-in and every screen work. Apple/Google sign-in, purchases and pu
 1. Install **Xcode** from the App Store, open it once, accept the license and install the iOS platform.
    Then: `sudo xcode-select -s /Applications/Xcode.app`. Install CocoaPods with `brew install cocoapods`
    (the `gem` install Expo offers often fails).
-2. `git clone https://github.com/jakebbass/shepherd.git`, `cd shepherd`, `npm install`, and put
-   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...` in `.env.local` (step 2).
+2. `git clone https://github.com/jakebbass/shepherd.git`, `cd shepherd`, `npm install`.
 3. Generate the native project: `npx expo prebuild -p ios` (re-run with `--clean` after a native package changes).
 4. Start the JavaScript server and leave it running: `npx expo start --dev-client`.
 5. In Xcode, **File > Open** `ios/Shepherd.xcworkspace` (not the `shepherd` folder or the `.xcodeproj`),

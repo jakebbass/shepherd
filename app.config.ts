@@ -23,6 +23,8 @@ const config: ExpoConfig = {
     bundleIdentifier: 'com.truthshepherd.app',
     usesAppleSignIn: true,
     supportsTablet: false,
+    // Only standard HTTPS encryption, so App Store Connect doesn't ask about export compliance on every build.
+    config: { usesNonExemptEncryption: false },
     // Follows the Home Screen's appearance setting.
     icon: {
       light: './assets/images/icon.png',
@@ -80,7 +82,8 @@ const config: ExpoConfig = {
   },
   extra: {
     eas: {
-      // Filled in by `npx eas-cli@latest init`. Needed for Expo push tokens.
+      // From `npx eas-cli@latest init`; EAS builds and Expo push tokens need it. Not secret. EAS CLI doesn't read
+      // .env files, so put the id itself here (SETUP.md step 1).
       projectId: process.env.EAS_PROJECT_ID,
     },
   },

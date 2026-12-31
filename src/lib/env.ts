@@ -1,4 +1,4 @@
-// Public config read from EXPO_PUBLIC_* env vars at build time (.env.local).
+// Public config read from EXPO_PUBLIC_* env vars at build time (.env, overridden by .env.local).
 export const env = {
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',

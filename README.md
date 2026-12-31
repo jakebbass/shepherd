@@ -11,8 +11,7 @@ pings, and the Wall. React Native + Expo (TypeScript, expo-router), Supabase.
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill it in (SETUP.md)
-npx expo start --dev-client  # needs a development build, see SETUP.md step 7
+npx expo start --dev-client  # needs the app installed from Xcode, see SETUP.md step 8b
 ```
 
 Checks: `npx tsc --noEmit` and `npx expo lint`.
