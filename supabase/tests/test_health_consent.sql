@@ -17,6 +17,8 @@ begin
   raise exception 'FAIL  % — no error', label;
 end $$;
 
+-- Start from version 1; the bump to 2 is tested below.
+update public.app_settings set health_consent_version = 1;
 insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000a2');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');

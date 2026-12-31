@@ -1,7 +1,7 @@
 // Plain-language summaries shown in the app. The site (site/) publishes them at
 // truthshepherd.com and reuses guidelinesSummary and healthConsent from here.
-// TODO(Jake): the full Terms, Privacy Policy and Consumer Health Data Privacy
-// Policy still need writing before launch (site/src/pages/).
+// Changing healthConsent in a way that matters? Bump app_settings.health_consent_version
+// so members are asked again (see 20261231000000_health_consent_v2.sql).
 export const links = {
   terms: 'https://truthshepherd.com/terms',
   guidelines: 'https://truthshepherd.com/community-guidelines',
@@ -34,7 +34,7 @@ export const healthConsent = {
     },
     {
       heading: 'Who processes it',
-      body: 'OpenAI turns your voice into text and helps match Scripture. Anthropic (Claude) writes the prayer. Supabase stores it. They may use it only to provide this service to Shepherd. We never sell it or use it for ads.',
+      body: 'OpenRouter passes your words to the AI services that do the work: OpenAI turns your voice into text and helps match Scripture, and Anthropic’s Claude checks for danger and writes the prayer. These AI services may run on Amazon, Google or Microsoft servers. Supabase stores it. They may use it only to provide this service to Shepherd, not to train AI. We never sell it or use it for ads.',
     },
     {
       heading: 'Your choices',

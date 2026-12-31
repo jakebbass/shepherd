@@ -10,6 +10,22 @@ export const site = {
   supportEmail: 'support@truthshepherd.com',
 };
 
+// Who runs Shepherd, for the legal pages. Until all four are filled in, those pages keep their "Draft" banner
+// and stay out of search results. Filling them in publishes the pages.
+const owner = {
+  name: '', // the legal name behind the app: yours, or your company's. Use the same one as your Apple account.
+  state: '', // for example 'Texas'
+  county: '', // where court cases would be heard, for example 'Travis County'
+  effective: '', // for example 'January 5, 2027'
+};
+export const legal = {
+  name: owner.name || '[legal name]',
+  state: owner.state || '[state]',
+  county: owner.county || '[county]',
+  effective: owner.effective || '[date]',
+  draft: Object.values(owner).some((v) => !v),
+};
+
 // The invitation above the waitlist form. Set to 0 once that many have joined to pray, and it disappears.
 export const foundingPrayers = 100;
 

@@ -1,43 +1,166 @@
 ---
 import Legal from '../layouts/Legal.astro';
-import { site } from '../config';
-import { healthConsent } from '../../../src/lib/legal';
+import { legal, site } from '../config';
+
+// Keep every statement here true of the app: it is a promise, and Apple and Google compare it with the store
+// privacy answers. When a provider or data type changes, change this page in the same pull request.
+const mail = `mailto:${site.supportEmail}`;
 ---
 
-<!-- TODO(Jake): replace with the full Privacy Policy before launch. Name OpenRouter and the model providers it routes to as processors (SETUP.md step 9). -->
-<Legal title="Privacy Policy" description="How Shepherd handles your information." draft>
+<Legal
+  title="Privacy Policy"
+  description="What Shepherd collects, why, who handles it, and your choices."
+  draft={legal.draft}
+  updated={legal.effective}
+>
   <p>
-    Shepherd is a prayer app. We collect what the app needs to work, use it only to run Shepherd, and never sell
-    it or use it for advertising.
+    Shepherd is a Christian prayer app operated by {legal.name} (“we”, “us”). This policy explains what we collect,
+    why, who handles it for us, how long we keep it, and the choices you have. It goes together with our <a href="/terms">Terms of Service</a>.
   </p>
 
-  <h2>What you share in Refuge</h2>
-  <p>
-    Burdens you share in Refuge can be health information, so they are covered by their own, stricter policy:
-    the <a href="/consumer-health-data">Consumer Health Data Privacy Policy</a>.
-  </p>
+  <h2>The short version</h2>
   <ul>
-    {healthConsent.points.map((p) => (
-      <li><strong>{p.heading}.</strong> {p.body}</li>
-    ))}
+    <li>We collect what Shepherd needs to work. We never sell it, show ads, or track you across other apps.</li>
+    <li>
+      On the Wall you appear as “A brother or sister in Christ” unless you choose to show your first name.
+      Intercessors never see who asked for prayer.
+    </li>
+    <li>What you share in Refuge is sensitive. We ask your permission first, and voice notes are deleted once they are turned into text.</li>
+    <li>You can delete your account and its data in the app at any time.</li>
   </ul>
 
-  <h2>The waitlist and this website</h2>
+  <h2>1. Who this covers</h2>
   <p>
-    If you join the waitlist, we keep your email address, whether you offered to pray for others, and which link or
-    site brought you here. We use them to email you about Shepherd and to learn how people find it. You can
-    unsubscribe from any email, or write to us to be removed.
-  </p>
-  <p>
-    We count visits with Cloudflare Web Analytics, which doesn’t use cookies. We don’t use advertising trackers.
+    This policy covers the Shepherd app on iPhone and Android and the website {site.domain}. Shepherd is offered to
+    people in the United States.
   </p>
 
-  <h2>Deleting your data</h2>
+  <h2>2. What we collect</h2>
+  <h3>What you give us</h3>
+  <ul>
+    <li><strong>Sign-in.</strong> Your email address and an account ID. You sign in with Apple, Google or a code we email you. If you use Apple’s Hide My Email, we receive only the private address.</li>
+    <li><strong>Name.</strong> Your first name and, if you add it, your last initial. They stay private unless you choose to show them on a Wall post.</li>
+    <li><strong>Refuge.</strong> The burden you speak or type, its text, the struggle it relates to, and the Scripture and prayer you receive. This can include health and religious information. See section 5.</li>
+    <li><strong>Prayer requests.</strong> The short summary you approve before others are asked to pray, and whether they accepted or prayed.</li>
+    <li><strong>Praying for others.</strong> Whether you are available to pray, and the requests you were sent.</li>
+    <li><strong>The Wall.</strong> Your posts and their topic, your Amens, posts you report and authors you block.</li>
+    <li><strong>Your agreements.</strong> When you accepted our Terms and Guidelines, and when you gave or withdrew your Refuge permission.</li>
+    <li><strong>Messages to us.</strong> What you write when you email us.</li>
+  </ul>
+  <h3>What is created as you use Shepherd</h3>
+  <ul>
+    <li><strong>Notifications.</strong> A notification token and your device’s name, if you allow notifications.</li>
+    <li><strong>Membership.</strong> Whether you have a membership, your purchase history for Shepherd, and the country your internet address suggests. Apple or Google takes the payment. We never receive your card details.</li>
+    <li><strong>Moderation.</strong> Reports, the result of the automatic check on each post, and decisions about posts and accounts.</li>
+    <li><strong>Server records.</strong> Our hosting providers keep short-lived technical logs, such as internet addresses and errors, to keep the service secure and working.</li>
+  </ul>
+  <h3>On this website</h3>
+  <ul>
+    <li><strong>Waitlist.</strong> Your email address, whether you offered to pray for others, and which link or site brought you here.</li>
+    <li><strong>Visits.</strong> We count visits with Cloudflare Web Analytics, which doesn’t use cookies.</li>
+  </ul>
+
+  <h2>3. How we use it</h2>
+  <ul>
+    <li>To sign you in and keep your account secure</li>
+    <li>To run Refuge, prayer requests and the Wall</li>
+    <li>To send the notifications you allow</li>
+    <li>To keep the community safe by checking posts and reviewing reports</li>
+    <li>To manage memberships</li>
+    <li>To answer you and to fix and improve Shepherd</li>
+    <li>To email people on the waitlist about Shepherd. Every email has an unsubscribe link.</li>
+  </ul>
+
+  <h2>4. Who handles it for us</h2>
+  <p>These companies process information so Shepherd can work. They may use it only to provide their service to us.</p>
+  <table>
+    <thead><tr><th>Company</th><th>What it does</th><th>What it handles</th></tr></thead>
+    <tbody>
+      <tr><td>Supabase</td><td>Database, sign-in and storage, in the United States</td><td>Account and app data</td></tr>
+      <tr><td>OpenRouter</td><td>Passes text and audio to the AI services below</td><td>Refuge burdens and voice notes, Wall posts</td></tr>
+      <tr><td>OpenAI</td><td>Turns voice into text and helps match Scripture</td><td>Refuge burdens and voice notes</td></tr>
+      <tr><td>Anthropic (Claude)</td><td>Checks for danger, writes the prayer, and checks Wall posts</td><td>Refuge burdens, Wall posts</td></tr>
+      <tr><td>Amazon, Google, Microsoft</td><td>May host the OpenAI and Anthropic services</td><td>The same text and audio</td></tr>
+      <tr><td>Expo, Apple, Google</td><td>Deliver notifications</td><td>Notification token and the notification</td></tr>
+      <tr><td>RevenueCat, Apple, Google</td><td>Sell and manage memberships</td><td>Account ID, purchases, country</td></tr>
+      <tr><td>Apple, Google</td><td>Sign you in, if you choose them</td><td>Email address and account identifier</td></tr>
+      <tr><td>Resend</td><td>Sends our emails</td><td>Email address</td></tr>
+      <tr><td>Cloudflare</td><td>Hosts this website and forwards support email</td><td>Website visits, messages to us</td></tr>
+    </tbody>
+  </table>
   <p>
-    You can delete your account and its data at any time from the app, or by asking us.
-    See <a href="/delete-account">Delete your account</a>.
+    We tell OpenRouter to use only AI services that don’t use your words to train their models. We don’t send them your
+    name or email address, but your words may identify you if you include such details.
+  </p>
+  <p>
+    We may also disclose information when the law requires it, to protect someone’s safety, or to a new owner if
+    Shepherd is transferred. A new owner must keep the promises in this policy.
   </p>
 
-  <h2>Questions</h2>
-  <p>Write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</p>
+  <h2>5. Refuge and sensitive information</h2>
+  <p>
+    Burdens often include health, family and faith. Refuge collects nothing until you give a separate permission.
+    You can say no and still use the Wall and the Prayer Room, and you can withdraw permission at any time under
+    Settings → Privacy. An automatic check looks for signs that you may be in danger, so the app can show crisis
+    help. The full details are in our <a href="/consumer-health-data">Consumer Health Data Privacy Policy</a>.
+  </p>
+
+  <h2>6. Shepherd is not an emergency service</h2>
+  <p>
+    No one watches posts, prayers or requests in real time. If you or someone else is in danger, call <a href="tel:911">911</a>. If you are thinking about suicide or are in a mental-health crisis, call or text <a href="tel:988">988</a>.
+  </p>
+
+  <h2>7. How long we keep it</h2>
+  <ul>
+    <li><strong>Voice notes:</strong> deleted as soon as they are turned into text.</li>
+    <li><strong>Refuge burdens, prayers and prayer requests:</strong> until you delete your account or ask us to delete them.</li>
+    <li><strong>Wall posts:</strong> until you delete them. A post you delete leaves the Wall at once and is erased within about 30 days.</li>
+    <li><strong>Removed posts, closed reports and moderation decisions:</strong> up to 12 months.</li>
+    <li><strong>Waitlist:</strong> until you ask us to remove you.</li>
+    <li><strong>Backups:</strong> deleted information may stay in backups for up to 30 days.</li>
+  </ul>
+  <p>We may keep information longer when the law requires it or to resolve a dispute.</p>
+
+  <h2>8. Deleting your account</h2>
+  <p>
+    Go to Settings → Delete account, or <a href="/delete-account">ask us by email</a>. You choose whether your Wall
+    posts are deleted or stay up with no name and no link to you. If you don’t choose, they are deleted.
+  </p>
+
+  <h2>9. What others can see</h2>
+  <ul>
+    <li><strong>Members</strong> see your Wall posts, with your first name only if you chose to show it.</li>
+    <li><strong>Intercessors</strong> see the summary you approved, never your name.</li>
+    <li><strong>Moderators</strong> see the post and the name shown on it. Our moderation tools never show your email address.</li>
+  </ul>
+
+  <h2>10. Your rights</h2>
+  <p>
+    Depending on where you live, you may have the right to see, correct, delete or get a copy of your information, to
+    withdraw permission, and not to be treated differently for asking. Write to <a href={mail}>{site.supportEmail}</a> from the address you sign in with. We confirm it is your account and answer
+    within 45 days. If we say no, we explain why, and you can appeal by replying. We don’t sell personal information or
+    share it for targeted advertising.
+  </p>
+
+  <h2>11. Teens and children</h2>
+  <p>
+    Shepherd is for people 13 and older. If you are under 18, you need a parent’s or guardian’s permission. We don’t
+    knowingly collect information from children under 13. If you believe a child under 13 has an account, write to us
+    and we will delete it.
+  </p>
+
+  <h2>12. Security</h2>
+  <p>
+    We protect information with encryption in transit and strict access rules. No service is perfectly secure. If a
+    breach affects your information, we will tell you as the law requires.
+  </p>
+
+  <h2>13. Changes</h2>
+  <p>
+    If we make a material change, we will update the date above and tell you in the app before it takes effect. Where
+    the law requires it, we will ask for your permission again.
+  </p>
+
+  <h2>14. Contact</h2>
+  <p>{legal.name}, <a href={mail}>{site.supportEmail}</a></p>
 </Legal>

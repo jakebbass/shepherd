@@ -1,12 +1,77 @@
 ---
 import Legal from '../layouts/Legal.astro';
+import { legal, site } from '../config';
 import { guidelinesSummary } from '../../../src/lib/legal';
 ---
 
-<!-- Same list members agree to in the app (src/lib/legal.ts). -->
-<Legal title="Community Guidelines" description="How we care for each other on Shepherd." draft>
-  <p>Everyone who posts on the Wall or prays in the Prayer Room agrees to these.</p>
+<!-- The first list is the one members agree to in the app (src/lib/legal.ts). -->
+<Legal
+  title="Community Guidelines"
+  description="How we care for each other on Shepherd."
+  draft={legal.draft}
+  updated={legal.effective}
+>
+  <p>
+    The Wall is a quiet place to share what God is doing. It is built to leave you encouraged, not drained. Everyone who
+    posts on the Wall or prays in the Prayer Room agrees to these guidelines.
+  </p>
+  <blockquote>
+    “Let no corrupt speech proceed out of your mouth, but only what is good for building others up as the need may be,
+    that it may give grace to those who hear.” (Ephesians 4:29, WEB)
+  </blockquote>
+
+  <h2>What you agree to</h2>
   <ol>
     {guidelinesSummary.map((rule) => <li>{rule}</li>)}
   </ol>
+
+  <h2>What belongs here</h2>
+  <ul>
+    <li><strong>Testimony.</strong> Your own story of how God has carried you, changed you or answered you.</li>
+    <li><strong>Scripture.</strong> A passage that has spoken to you, and why.</li>
+    <li><strong>Answered prayer.</strong> Something you prayed for and saw God move in.</li>
+  </ul>
+
+  <h2>Rooted in truth</h2>
+  <p>
+    If a post teaches something about God, faith or the Bible, it should be clearly supported by 2 to 3 Scripture
+    passages. Your own story is a testimony, not a teaching, and doesn’t need verses. If a teaching post is reported and
+    isn’t clearly supported, we may remove it. You are welcome to post it again with the verses that support it.
+  </p>
+
+  <h2>Zero tolerance</h2>
+  <ul>
+    <li>Bullying, harassing, mocking or condemning another person</li>
+    <li>Hate toward any person or group</li>
+    <li>Sexual content of any kind</li>
+    <li>Threats, or encouraging violence or self-harm</li>
+    <li>Spam, selling, links or asking for money</li>
+    <li>Sharing anyone’s private details, including your own phone number or address</li>
+    <li>Pretending to be someone else</li>
+  </ul>
+
+  <h2>If you’re struggling</h2>
+  <p>
+    If you or someone you know is in danger, call <a href="tel:911">911</a> or call or text <a href="tel:988">988</a> now. Shepherd is not an emergency service. A post that talks about self-harm is held for a moderator, and it never
+    counts against you.
+  </p>
+
+  <h2>Report and block</h2>
+  <ul>
+    <li><strong>Report:</strong> tap the options button on a post. Reports are private, and a moderator reviews each one within 24 hours.</li>
+    <li><strong>Block:</strong> use the same menu to stop seeing an author’s posts. They are never told.</li>
+    <li><strong>Manage blocks:</strong> Settings → Blocked authors.</li>
+  </ul>
+
+  <h2>If your post is removed</h2>
+  <ul>
+    <li><strong>First removal in 12 months:</strong> a notice.</li>
+    <li><strong>Second removal:</strong> posting is paused for 7 days.</li>
+    <li><strong>Third removal:</strong> your account is closed.</li>
+    <li><strong>Threats or sexual content:</strong> your account is closed at once.</li>
+  </ul>
+  <p>Removing a teaching post for lack of Scripture support doesn’t count toward this.</p>
+
+  <h2>Questions and appeals</h2>
+  <p>Write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.</p>
 </Legal>

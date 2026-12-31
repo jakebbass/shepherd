@@ -118,6 +118,21 @@ export async function verifyEmailCode(email: string, code: string) {
   if (error) throw error;
 }
 
+// ---------------------------------------------------------------------------
+// App Review. Apple's and Google's reviewers can't receive our email codes, so
+// this one address signs in with a password instead. The account and its
+// password live only in Supabase and the store's review notes (SETUP.md 9b);
+// it is an ordinary member with no extra rights.
+// ---------------------------------------------------------------------------
+const REVIEW_EMAIL = 'appreview@truthshepherd.com';
+
+export const usesPassword = (email: string) => email.trim().toLowerCase() === REVIEW_EMAIL;
+
+export async function signInWithPassword(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+  if (error) throw error;
+}
+
 export async function signOut() {
   await signOutOfGoogle();
   const { error } = await supabase.auth.signOut();
@@ -129,6 +144,7 @@ export function friendlyAuthError(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? '';
   if (/rate limit|too many/i.test(msg)) return 'Too many tries. Please wait a minute and try again.';
   if (/expired|invalid.*(otp|token)|token.*invalid/i.test(msg)) return 'That code is not valid or has expired. Please request a new one.';
+  if (/invalid login credentials/i.test(msg)) return 'That password is not right. Please try again.';
   if (/network|fetch/i.test(msg)) return 'Could not reach Shepherd. Check your connection and try again.';
   if (/provider is not enabled|unsupported provider/i.test(msg)) return 'This sign-in method is not turned on yet.';
   return msg || 'Something went wrong. Please try again.';

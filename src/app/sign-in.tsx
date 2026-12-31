@@ -14,6 +14,8 @@ import {
   SignInCancelled,
   signInWithApple,
   signInWithGoogle,
+  signInWithPassword,
+  usesPassword,
   verifyEmailCode,
 } from '@/lib/auth';
 import { missingEnv } from '@/lib/env';
@@ -30,6 +32,8 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
+  const [passwordFor, setPasswordFor] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
 
   useEffect(() => {
     appleSignInAvailable().then(setAppleAvailable);
@@ -57,6 +61,38 @@ export default function SignIn() {
           Shepherd can’t reach Supabase yet. Set {missingEnv.join(', ')} in .env, then
           restart with `npx expo start --clear`.
         </Body>
+      </Screen>
+    );
+  }
+
+  if (passwordFor) {
+    return (
+      <Screen
+        footer={
+          <>
+            <ErrorText>{error}</ErrorText>
+            <Button
+              label="Continue"
+              loading={busy === 'verify'}
+              disabled={!password}
+              onPress={() => run('verify', () => signInWithPassword(passwordFor, password))}
+            />
+            <Button label="Use a different email" variant="ghost" disabled={!!busy} onPress={() => { setPasswordFor(null); setPassword(''); setError(undefined); }} />
+          </>
+        }>
+        <Title>Enter your password</Title>
+        <Body muted>Signing in as {passwordFor}.</Body>
+        <Field
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          autoFocus
+        />
       </Screen>
     );
   }
@@ -150,16 +186,22 @@ export default function SignIn() {
           textContentType="emailAddress"
         />
         <Button
-          label="Email me a code"
+          label={usesPassword(email) ? 'Continue with a password' : 'Email me a code'}
           variant="secondary"
           loading={busy === 'send'}
           disabled={!emailValid || !!busy}
-          onPress={() =>
+          onPress={() => {
+            const address = email.trim().toLowerCase();
+            if (usesPassword(address)) {
+              setError(undefined);
+              setPasswordFor(address);
+              return;
+            }
             run('send', async () => {
-              await sendEmailCode(email);
-              setCodeSentTo(email.trim().toLowerCase());
-            })
-          }
+              await sendEmailCode(address);
+              setCodeSentTo(address);
+            });
+          }}
         />
         <ErrorText>{error}</ErrorText>
         <Small muted style={{ textAlign: 'center' }}>

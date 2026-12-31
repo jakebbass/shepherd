@@ -1,28 +1,92 @@
 ---
 import Legal from '../layouts/Legal.astro';
-import { site } from '../config';
+import { legal, site } from '../config';
 import { healthConsent } from '../../../src/lib/legal';
+
+// Washington's My Health My Data Act (RCW 19.373.020) asks for this as its own page, linked from the home page
+// (it is in the footer). It has to name the data, the sources, the purposes, who receives it and how to use your
+// rights. The first section is the same text members agree to in the app (src/lib/legal.ts).
+const mail = `mailto:${site.supportEmail}`;
 ---
 
-<!-- TODO(Jake): replace with the full Consumer Health Data Privacy Policy (WA My Health My Data Act, NV SB 370) before launch. -->
 <Legal
   title="Consumer Health Data Privacy Policy"
   description="How Shepherd handles health information you share in Refuge."
-  draft
+  draft={legal.draft}
+  updated={legal.effective}
 >
-  <h2>{healthConsent.title}</h2>
-  <p>{healthConsent.intro}</p>
-  {
-    healthConsent.points.map((p) => (
-      <>
-        <h3>{p.heading}</h3>
-        <p>{p.body}</p>
-      </>
-    ))
-  }
-  <h2>Your rights</h2>
   <p>
-    To withdraw consent, open Settings in the app. To see or delete what we hold about you, delete your account in
-    the app or write to <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a>.
+    This policy is about health information, and it adds to our <a href="/privacy">Privacy Policy</a>. It is written
+    for the consumer health data laws of Washington, Nevada and similar states, and we apply it to every member.
+    Shepherd is operated by {legal.name}.
   </p>
+
+  <h2>What you agree to in the app</h2>
+  <p>{healthConsent.intro}</p>
+  <ul>
+    {healthConsent.points.map((p) => <li><strong>{p.heading}.</strong> {p.body}</li>)}
+  </ul>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li>What you say or type in Refuge, which may describe your physical or mental health, treatment or a diagnosis</li>
+    <li>The struggle we match to it, such as anxiety, grief, addiction or sickness</li>
+    <li>Whether the automatic safety check found signs of danger</li>
+    <li>The Scripture and prayer you received, and any short summary you approved for intercessors</li>
+    <li>Health details you choose to put in a Wall post</li>
+  </ul>
+
+  <h2>Where it comes from</h2>
+  <p>
+    Only from you, and from what our automatic checks work out from your words. We don’t get it from Apple Health,
+    health providers, data brokers or other apps.
+  </p>
+
+  <h2>Why we use it</h2>
+  <ul>
+    <li>To find Scripture and write a prayer for your burden</li>
+    <li>To show crisis help if you may be in danger</li>
+    <li>To ask other members to pray, if you choose to</li>
+    <li>To publish a Wall post you write, and check it against our guidelines</li>
+  </ul>
+  <p>We don’t use it for advertising, and we don’t sell it.</p>
+
+  <h2>Who receives it</h2>
+  <ul>
+    <li><strong>Service providers</strong> that process it for us: Supabase, OpenRouter, OpenAI and Anthropic, and the cloud companies that may host those AI services (Amazon, Google and Microsoft).</li>
+    <li><strong>Other members,</strong> only when you choose: intercessors see the summary you approved, without your name, and members see your Wall posts.</li>
+    <li><strong>Authorities,</strong> only when the law requires it or to protect someone’s safety.</li>
+  </ul>
+  <p>We have no affiliates that receive it.</p>
+
+  <h2>How long we keep it</h2>
+  <p>
+    Voice notes are deleted as soon as they are turned into text. The rest is kept until you delete your account or ask
+    us to delete it.
+  </p>
+
+  <h2>Your rights</h2>
+  <ul>
+    <li><strong>Withdraw permission:</strong> Settings → Privacy → Health data for Refuge. Refuge turns off, and we stop collecting. What you already shared stays until you ask us to delete it.</li>
+    <li><strong>Delete it:</strong> Settings → Delete account removes everything. To delete only your Refuge history, write to us.</li>
+    <li><strong>See it:</strong> ask whether we hold health data about you, get a copy, and get a list of who received it.</li>
+  </ul>
+  <p>
+    Write to <a href={mail}>{site.supportEmail}</a> from the address you sign in with, so we can confirm it is you. We
+    answer within 45 days. If we need up to 45 more days, we tell you why. Asking is free, up to twice a year, and never
+    changes how we treat you.
+  </p>
+  <p>
+    <strong>Appeals.</strong> If we refuse, reply with the word “appeal”. We answer appeals in writing within 45 days. If
+    you still disagree, you can complain to your state’s attorney general: in <a href="https://atg.wa.gov/contact-us">Washington</a> or <a href="https://www.ag.nv.gov/complaints-faqs/">Nevada</a>.
+  </p>
+
+  <h2>Changes</h2>
+  <p>
+    We won’t collect other kinds of health data, or use or share it for a new purpose, without updating this page and
+    asking for your permission first.
+  </p>
+
+  <h2>Contact</h2>
+  <p>{legal.name}, <a href={mail}>{site.supportEmail}</a></p>
 </Legal>
