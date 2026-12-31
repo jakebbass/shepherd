@@ -54,7 +54,9 @@ update public.app_settings set health_consent_version = 2;
 select pg_temp.as_service();
 select pg_temp.ok(not public.has_health_consent('00000000-0000-0000-0000-0000000000a1'), 'new wording needs fresh consent');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select public.grant_health_consent();
+select pg_temp.fails($$select public.grant_health_consent()$$, 'update_app', 'an old build cannot agree to the new wording');
+select pg_temp.ok(not public.has_health_consent(), 'still no consent after an old build tries');
+select public.grant_health_consent(2);
 select pg_temp.ok(public.has_health_consent(), 'renewed consent at version 2');
 select pg_temp.ok((select count(*) from public.health_data_consents where withdrawn_at is null and consent_version = 2) = 1,
                   'old version closed, one active row');

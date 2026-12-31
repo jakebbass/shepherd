@@ -296,7 +296,8 @@ Store reviewers can't receive our email codes, so `appreview@truthshepherd.com` 
 ## 9c. Refuge permission wording, version 2
 
 After the build that names OpenRouter is on testers' phones, run
-`supabase/migrations/20261231000000_health_consent_v2.sql` in the SQL editor. Everyone is then asked again.
+`supabase/migrations/20261231000000_health_consent_v2.sql` in the SQL editor. Everyone is then asked again. Older
+builds can't turn Refuge on after this until they are updated.
 
 ## 10. The website, truthshepherd.com (Cloudflare, free)
 

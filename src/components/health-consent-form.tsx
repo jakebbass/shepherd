@@ -22,10 +22,16 @@ export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => voi
   async function agree() {
     setSaving('agree');
     setError(undefined);
-    const { error: rpcError } = await supabase.rpc('grant_health_consent');
+    let { error: rpcError } = await supabase.rpc('grant_health_consent', { p_version: healthConsent.version });
+    // PGRST202: the database doesn't take a version until 20261231000000_health_consent_v2.sql runs.
+    if (rpcError?.code === 'PGRST202') ({ error: rpcError } = await supabase.rpc('grant_health_consent'));
     if (rpcError) {
       setSaving(null);
-      setError('Could not save your choice. Please try again.');
+      setError(
+        rpcError.message === 'update_app'
+          ? 'This permission has been updated. Please update Shepherd, then try again.'
+          : 'Could not save your choice. Please try again.',
+      );
       return;
     }
     await markHealthConsentAsked();

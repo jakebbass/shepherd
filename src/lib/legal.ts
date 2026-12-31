@@ -1,7 +1,7 @@
 // Plain-language summaries shown in the app. The site (site/) publishes them at
 // truthshepherd.com and reuses guidelinesSummary and healthConsent from here.
-// Changing healthConsent in a way that matters? Bump app_settings.health_consent_version
-// so members are asked again (see 20261231000000_health_consent_v2.sql).
+// Changing healthConsent in a way that matters? Raise healthConsent.version, and once that build is out,
+// app_settings.health_consent_version to match, so members are asked again.
 export const links = {
   terms: 'https://truthshepherd.com/terms',
   guidelines: 'https://truthshepherd.com/community-guidelines',
@@ -20,6 +20,7 @@ export const guidelinesSummary = [
 ];
 
 export const healthConsent = {
+  version: 2,
   title: 'Your burdens are sacred',
   intro:
     'When you use Refuge, you may share things about your health: worry, grief, sleep, a diagnosis, or thoughts of harming yourself. The laws of Washington, Nevada and other states call this consumer health data, and we only collect it with your clear permission.',
