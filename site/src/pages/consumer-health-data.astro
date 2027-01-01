@@ -5,7 +5,7 @@ import { healthConsent } from '../../../src/lib/legal';
 
 // Washington's My Health My Data Act (RCW 19.373.020) asks for this as its own page, linked from the home page
 // (it is in the footer). It has to name the data, the sources, the purposes, who receives it and how to use your
-// rights. The first section is the same text members agree to in the app (src/lib/legal.ts).
+// rights. The first section is the same text, in two separate permissions, that members agree to in the app (src/lib/legal.ts).
 const mail = `mailto:${site.supportEmail}`;
 ---
 
@@ -24,6 +24,10 @@ const mail = `mailto:${site.supportEmail}`;
   <p>{healthConsent.intro}</p>
   <ul>
     {healthConsent.points.map((p) => <li><strong>{p.heading}.</strong> {p.body}</li>)}
+  </ul>
+  <p>The app then asks for a second, separate permission to share it. {healthConsent.sharing.intro}</p>
+  <ul>
+    {healthConsent.sharing.points.map((p) => <li><strong>{p.heading}.</strong> {p.body}</li>)}
   </ul>
 
   <h2>What we collect</h2>

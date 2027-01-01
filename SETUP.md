@@ -304,11 +304,12 @@ Store reviewers can't receive our email codes, so `appreview@truthshepherd.com` 
 3. Sign in with it once on your phone and finish the welcome steps, to check it works.
 4. If a reviewer deletes the account while testing deletion, repeat step 1.
 
-## 9c. Refuge permission wording, version 2
+## 9c. Refuge permissions, version 3
 
-After the build that names OpenRouter is on testers' phones, run
-`supabase/migrations/20261231000000_health_consent_v2.sql` in the SQL editor. Everyone is then asked again. Older
-builds can't turn Refuge on after this until they are updated.
+Refuge asks for two separate permissions: to collect health data, and to share it with the AI services. After the build
+with both screens is on testers' phones, run `supabase/migrations/20270101000000_health_sharing_consent.sql` in the SQL
+editor. Skip `20261231000000_health_consent_v2.sql`; this one replaces it. Everyone is then asked again. Older builds
+can't turn Refuge on after this until they are updated.
 
 ## 10. The website, truthshepherd.com (Cloudflare, free)
 
@@ -384,3 +385,15 @@ Run `supabase/migrations/20261223020000_signup_alerts.sql`, then store the addre
 - Change the address: `select vault.update_secret(id, 'new@example.com') from vault.secrets where name = 'signup_alert_to';`
 - Turn alerts off: `select cron.unschedule('signup-alerts');`
 - On a paid Resend plan, raise the limits (10 alerts, 80 emails a day) in `private.send_signup_alert()`.
+
+## 13. Renewal reminder emails
+
+About 7 days before a free month ends or a membership renews, the member gets an email with the date and how to cancel.
+Run `supabase/migrations/20270101010000_renewal_reminders.sql`. It uses the same Resend key as step 11.
+
+- **Sign in with Apple addresses.** Members who chose Hide My Email only get our emails if Apple knows the sender.
+  developer.apple.com > Certificates, Identifiers & Profiles > **Services** > **Sign in with Apple for Email
+  Communication** > Configure > **+**: add the domain `truthshepherd.com` and the address `disciple@truthshepherd.com`.
+- Monthly members get one every month. Canceled members get none.
+- Turn them off: `select cron.unschedule('renewal-reminders');`
+- On a paid Resend plan, raise the limit (50 a day) in `private.send_renewal_reminders()`.
