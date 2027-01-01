@@ -275,10 +275,9 @@ Known problems (Dec 20, latest Xcode + Expo SDK 58):
 
 ## 9. Before launch (not needed to test)
 
-- **Publish the legal pages.** The Terms, Privacy Policy, Consumer Health Data Privacy Policy and Community Guidelines
-  are written in `site/src/pages/`. They show a "Draft" banner until `owner` in `site/src/config.ts` has the legal name,
-  state, county and effective date. Filling those in publishes all four, so read them first. A lawyer should look at
-  them, above all the health-data policy and parental permission for under-18s.
+- **Legal pages.** The Terms, Privacy Policy, Consumer Health Data Privacy Policy and Community Guidelines are written in
+  `site/src/pages/` and published, effective January 1, 2027. The legal name, state, county and effective date come from
+  `owner` in `site/src/config.ts`. Change the effective date there whenever the wording changes.
 - OpenRouter > Settings > Privacy: keep input and output logging, and use of your data for product improvement, **off**.
   The Privacy Policy depends on it.
 - Supabase > Authentication > URL Configuration: nothing needed for native sign-in today.
