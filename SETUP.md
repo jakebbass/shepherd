@@ -170,7 +170,8 @@ Names the code expects (use these exactly, or tell Claude what you used instead)
 |---|---|
 | RevenueCat entitlement | `member` |
 | RevenueCat offering | `default` (marked Current), with the **Monthly** and **Annual** package types |
-| Monthly product (App Store and Google Play) | `shepherd_monthly` |
+| Monthly product (App Store) | `shepherd_montly` (spelled this way in App Store Connect; Apple never lets an ID change, and the app doesn't use it) |
+| Monthly product (Google Play) | `shepherd_monthly` |
 | Yearly product (App Store and Google Play) | `shepherd_annual` |
 
 The free month is the store's **introductory offer** (free trial) on both products, so Apple and Google allow
@@ -207,7 +208,7 @@ Nobody is asked to pay until you turn on `enforce_subscription` (step 10), so th
    won't sell subscriptions without it.
 8. App Store Connect > your app > **Subscriptions**: create a group "Shepherd Membership" with two
    auto-renewable subscriptions:
-   - `shepherd_monthly`, 1 month, $7.00 (or $6.99 if $7.00 isn't offered)
+   - `shepherd_montly` (sic), 1 month, $7.00 (or $6.99 if $7.00 isn't offered)
    - `shepherd_annual`, 1 year, $40.00 (or $39.99)
    On each, add an **Introductory Offer**: Free, 1 month, all countries, new subscribers. Add a display name,
    description and the review screenshot Apple asks for.
@@ -216,7 +217,7 @@ Nobody is asked to pay until you turn on `enforce_subscription` (step 10), so th
    - Copy RevenueCat's **Apple Server Notification URL** into App Store Connect > your app > App Information >
      App Store Server Notifications (Version 2), for both production and sandbox.
    - **Product catalog > Products > Import** both products, attach both to the `member` entitlement, and put
-     `shepherd_monthly` in the Monthly package and `shepherd_annual` in the Annual package.
+     `shepherd_montly` in the Monthly package and `shepherd_annual` in the Annual package.
    - Send Claude the app's **public SDK key** (`appl_...`, under API keys). It's public; it goes in `.env`.
 10. Once the public key is in `.env`, make a new TestFlight build (step 8) and test with a **Sandbox Apple Account**
     (App Store Connect > Users and Access > Sandbox). To make membership required for everyone, run
