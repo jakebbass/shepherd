@@ -150,6 +150,10 @@ export default function NewPostScreen() {
         </Small>
       </View>
 
+      <Small muted>
+        Before a post appears, an AI service (Anthropic’s Claude, through OpenRouter) checks it against the guidelines.
+      </Small>
+
       {topics.length ? (
         <View style={{ gap: spacing.sm }}>
           <Small muted>TOPIC (OPTIONAL)</Small>

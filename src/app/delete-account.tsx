@@ -60,6 +60,10 @@ export default function DeleteAccountScreen() {
         <Bullet>Everything you shared in Refuge: your words, any voice notes, prayers and saved prayers</Bullet>
         <Bullet>Your prayer requests and the pings you received</Bullet>
         <Bullet>Your health-data permission record, Amens, blocks and notices</Bullet>
+        <Body>
+          This does not cancel a paid membership. Cancel it in your App Store or Google Play subscriptions, or you will
+          keep being charged.
+        </Body>
         <Small muted>
           Records of moderation decisions are kept for up to 12 months to keep the community safe, with no link to you.
         </Small>

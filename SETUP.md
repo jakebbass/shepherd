@@ -274,12 +274,30 @@ Known problems (Dec 20, latest Xcode + Expo SDK 58):
 
 ## 9. Before launch (not needed to test)
 
-- Write the full Terms, Privacy Policy and **Consumer Health Data Privacy Policy** into `site/src/pages/`
-  (they are drafts with a "Draft" banner, kept out of search, until you remove `draft` from each page). The app
-  already links to them at truthshepherd.com.
-- Name OpenRouter (and the model providers it routes to) as processors in the Privacy Policy and Consumer
-  Health Data Privacy Policy: Refuge burdens and voice notes pass through them.
+- **Publish the legal pages.** The Terms, Privacy Policy, Consumer Health Data Privacy Policy and Community Guidelines
+  are written in `site/src/pages/`. They show a "Draft" banner until `owner` in `site/src/config.ts` has the legal name,
+  state, county and effective date. Filling those in publishes all four, so read them first. A lawyer should look at
+  them, above all the health-data policy and parental permission for under-18s.
+- OpenRouter > Settings > Privacy: keep input and output logging, and use of your data for product improvement, **off**.
+  The Privacy Policy depends on it.
 - Supabase > Authentication > URL Configuration: nothing needed for native sign-in today.
+
+## 9b. The App Review sign-in
+
+Store reviewers can't receive our email codes, so `appreview@truthshepherd.com` signs in with a password.
+
+1. Supabase > Authentication > Users > **Add user > Create new user**: that email, a long random password from your
+   password manager, and tick **Auto Confirm User**.
+2. In App Store Connect > your version > App Review Information, tick **Sign-in required** and enter both. Enter them
+   only there and in Play Console, never in chat or in this repository.
+3. Sign in with it once on your phone and finish the welcome steps, to check it works.
+4. If a reviewer deletes the account while testing deletion, repeat step 1.
+
+## 9c. Refuge permission wording, version 2
+
+After the build that names OpenRouter is on testers' phones, run
+`supabase/migrations/20261231000000_health_consent_v2.sql` in the SQL editor. Everyone is then asked again. Older
+builds can't turn Refuge on after this until they are updated.
 
 ## 10. The website, truthshepherd.com (Cloudflare, free)
 
