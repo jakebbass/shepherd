@@ -13,7 +13,16 @@ import { useSession } from '@/providers/session';
  * Act, NV SB 370). Shown during onboarding and again before first Refuge use.
  * Declining never blocks the rest of the app.
  */
-export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => void }) {
+export function HealthConsentForm({
+  onDone,
+  beforeDone,
+  step = 'REFUGE',
+}: {
+  onDone: (agreed: boolean) => void;
+  /** Runs once the choice is saved but before the step is marked as seen. */
+  beforeDone?: () => Promise<void>;
+  step?: string;
+}) {
   const colors = useColors();
   const { refresh, markHealthConsentAsked } = useSession();
   const [saving, setSaving] = useState<'agree' | 'decline' | null>(null);
@@ -34,6 +43,7 @@ export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => voi
       );
       return;
     }
+    await beforeDone?.();
     await markHealthConsentAsked();
     await refresh();
     setSaving(null);
@@ -42,6 +52,7 @@ export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => voi
 
   async function decline() {
     setSaving('decline');
+    await beforeDone?.();
     await markHealthConsentAsked();
     setSaving(null);
     onDone(false);
@@ -56,7 +67,7 @@ export function HealthConsentForm({ onDone }: { onDone: (agreed: boolean) => voi
           <Button label={healthConsent.decline} variant="ghost" onPress={decline} loading={saving === 'decline'} disabled={!!saving} />
         </>
       }>
-      <Small muted>REFUGE</Small>
+      <Small muted>{step}</Small>
       <Title>{healthConsent.title}</Title>
       <Body muted>{healthConsent.intro}</Body>
       <Card>

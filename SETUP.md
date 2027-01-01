@@ -178,6 +178,7 @@ The free month is the store's **introductory offer** (free trial) on both produc
 one free month per Apple ID / Google account. Reading the Wall and praying for others in the Prayer Room stay
 free (decided 2026-12-18); Refuge, asking for prayer and posting on the Wall need a membership.
 Nobody is asked to pay until you turn on `enforce_subscription` (step 10), so the founding cohort stays free.
+New members see the membership offer as the last step of sign-up either way, and can tap "Not now".
 
 **Now (no Apple account needed):**
 

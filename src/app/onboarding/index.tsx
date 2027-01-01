@@ -1,14 +1,15 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 
 import { Body, Button, ErrorText, Field, Screen, Small, Title } from '@/components/ui';
+import { onboardingStep } from '@/lib/onboarding';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session';
 
-// Step 1 of 3: first name (and optional last initial, used only if the
+// Step 1: first name (and optional last initial, used only if the
 // member later chooses to show their name on the Wall, e.g. "Sarah M.").
 export default function NameStep() {
-  const { session, profile, suggestedFirstName, refresh } = useSession();
+  const { session, profile, suggestedFirstName, membershipOfferPending, refresh } = useSession();
   const [firstName, setFirstName] = useState(profile?.first_name ?? suggestedFirstName ?? '');
   const [lastInitial, setLastInitial] = useState(profile?.last_initial ?? '');
   const [saving, setSaving] = useState(false);
@@ -31,9 +32,12 @@ export default function NameStep() {
     router.push('/onboarding/agreements');
   }
 
+  // The app was closed on the last step: go back to it instead of starting over.
+  if (membershipOfferPending) return <Redirect href="/onboarding/membership" />;
+
   return (
     <Screen footer={<><ErrorText>{error}</ErrorText><Button label="Continue" onPress={next} loading={saving} disabled={!valid} /></>}>
-      <Small muted>STEP 1 OF 3</Small>
+      <Small muted>{onboardingStep(1)}</Small>
       <Title>Welcome, brother or sister</Title>
       <Body muted>
         What should we call you? Your name stays private. On the Wall you appear as “A brother or sister in Christ”
