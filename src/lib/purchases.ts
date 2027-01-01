@@ -1,5 +1,6 @@
 // RevenueCat: the store side of Shepherd membership (1-month free trial, then
-// $7/month or $40/year). The free month is the store's introductory offer.
+// monthly or yearly at the price set in the store). The free month is the
+// store's introductory offer.
 //
 // The RevenueCat app user id is always the Supabase user id, so webhooks can
 // write profiles.entitlement_* (supabase/functions/revenuecat-webhook). The
