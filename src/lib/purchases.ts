@@ -27,6 +27,8 @@ const apiKey = Platform.select({ ios: env.revenueCatIosKey, android: env.revenue
 export const purchasesAvailable = !!apiKey;
 
 let configured = false;
+let markConfigured = () => {};
+const whenConfigured = new Promise<void>((resolve) => (markConfigured = resolve));
 
 /** Configure once, logged in as this member. Later calls switch members. */
 export async function identify(userId: string) {
@@ -35,6 +37,7 @@ export async function identify(userId: string) {
     if (__DEV__) Purchases.setLogLevel(LOG_LEVEL.WARN);
     Purchases.configure({ apiKey, appUserID: userId });
     configured = true;
+    markConfigured();
     return;
   }
   await Purchases.logIn(userId);
@@ -77,6 +80,9 @@ const describePeriod = (unit: string, n: number) => {
 
 /** Monthly and annual plans from the current RevenueCat offering. */
 export async function getPlans(): Promise<Plan[]> {
+  if (!purchasesAvailable) return [];
+  // The screen can open before sign-in to RevenueCat finishes (reopening the app on the last sign-up step).
+  await Promise.race([whenConfigured, new Promise((resolve) => setTimeout(resolve, 10_000))]);
   if (!configured) return [];
   const offerings = await Purchases.getOfferings();
   const pkgs = offerings.current?.availablePackages ?? [];

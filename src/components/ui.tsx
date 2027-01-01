@@ -129,7 +129,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
         selectionColor={colors.accent}
         accessibilityLabel={label}
         {...props}
-        style={[styles.input, props.style]}
+        style={[styles.input, props.multiline && styles.inputMultiline, props.style]}
       />
     </View>
   );
@@ -187,8 +187,10 @@ const useStyles = makeStyles((colors) => ({
   },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   buttonText: { fontSize: 16, fontWeight: '600' },
+  // No lineHeight on a single-line field: iOS then draws the text too low and cuts off the bottom.
   input: {
-    ...type.body,
+    fontSize: type.body.fontSize,
+    minHeight: 56,
     color: colors.text,
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -197,6 +199,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
+  inputMultiline: { lineHeight: type.body.lineHeight },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.cardBorder,

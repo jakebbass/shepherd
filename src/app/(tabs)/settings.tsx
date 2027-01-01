@@ -70,23 +70,33 @@ export default function SettingsScreen() {
     if (next) return router.push('/health-consent');
     Alert.alert(
       'Withdraw permission?',
-      'Refuge will stop collecting anything you share. Your past prayers stay in your account until you delete them or your account.',
+      'Refuge will stop collecting anything you share. You can also delete what you shared in Refuge, including the prayers you received and your requests to intercessors. Deleting can’t be undone.',
       [
+        { text: 'Withdraw and delete history', style: 'destructive', onPress: () => withdraw(true) },
+        { text: 'Withdraw only', onPress: () => withdraw(false) },
         { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Withdraw',
-          style: 'destructive',
-          onPress: async () => {
-            setBusy(true);
-            setError(undefined);
-            const { error: e } = await supabase.rpc('withdraw_health_consent');
-            if (e) setError('Could not withdraw. Please try again.');
-            await refresh();
-            setBusy(false);
-          },
-        },
       ],
     );
+  }
+
+  async function withdraw(deleteHistory: boolean) {
+    setBusy(true);
+    setError(undefined);
+    const { error: e } = await supabase.rpc('withdraw_health_consent');
+    if (e) setError('Could not withdraw. Please try again.');
+    else if (deleteHistory && session) {
+      // Saved prayers are copies, so they don't go when the requests do.
+      const userId = session.user.id;
+      const [saved, requests] = await Promise.all([
+        supabase.from('saved_prayers').delete().eq('user_id', userId),
+        supabase.from('prayer_requests').delete().eq('requester_id', userId),
+      ]);
+      if (saved.error || requests.error) {
+        setError('Permission withdrawn, but your history could not be deleted. Please write to ' + links.supportEmail + '.');
+      }
+    }
+    await refresh();
+    setBusy(false);
   }
 
   return (

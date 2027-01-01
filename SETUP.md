@@ -51,6 +51,8 @@ Done (Dec 31): the project URL and **publishable** key are in `.env`, because EA
 1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > **+** > App IDs > App.
    Bundle ID: `com.truthshepherd.app` (step 0). Tick **Sign in with Apple**. Save.
    (EAS can also create this for you on the first `eas build`; still tick the capability.)
+   Also tick **Declared Age Range** (the Texas age check, `src/lib/age.ts`). EAS doesn't turn this one on by itself,
+   and the build fails without it. When you next run `eas build`, sign in with Apple so it makes a new profile.
 2. Supabase > Authentication > Sign In / Providers > **Apple**: enable it, and put the bundle ID in
    **Client IDs**. Leave the secret key empty: native iOS sign-in doesn't need one.
 3. Test Apple sign-in on a real iPhone with a TestFlight build (step 8).
@@ -178,6 +180,7 @@ The free month is the store's **introductory offer** (free trial) on both produc
 one free month per Apple ID / Google account. Reading the Wall and praying for others in the Prayer Room stay
 free (decided 2026-12-18); Refuge, asking for prayer and posting on the Wall need a membership.
 Nobody is asked to pay until you turn on `enforce_subscription` (step 10), so the founding cohort stays free.
+New members see the membership offer as the last step of sign-up either way, and can tap "Not now".
 
 **Now (no Apple account needed):**
 
@@ -275,13 +278,20 @@ Known problems (Dec 20, latest Xcode + Expo SDK 58):
 
 ## 9. Before launch (not needed to test)
 
-- **Publish the legal pages.** The Terms, Privacy Policy, Consumer Health Data Privacy Policy and Community Guidelines
-  are written in `site/src/pages/`. They show a "Draft" banner until `owner` in `site/src/config.ts` has the legal name,
-  state, county and effective date. Filling those in publishes all four, so read them first. A lawyer should look at
-  them, above all the health-data policy and parental permission for under-18s.
+- **Legal pages.** The Terms, Privacy Policy, Consumer Health Data Privacy Policy and Community Guidelines are written in
+  `site/src/pages/` and published, effective January 1, 2027. The legal name, state, county and effective date come from
+  `owner` in `site/src/config.ts`. Change the effective date there whenever the wording changes.
 - OpenRouter > Settings > Privacy: keep input and output logging, and use of your data for product improvement, **off**.
   The Privacy Policy depends on it.
 - Supabase > Authentication > URL Configuration: nothing needed for native sign-in today.
+
+## 9a. The Texas age check
+
+Where Apple says an age law covers the person (Texas SB 2420), the app asks Apple for their age range before sign-in
+and stops under-13s. Everyone else sees nothing. The age range stays on the phone. To test it, use a sandbox Apple
+account and Apple's "Testing age assurance in sandbox" guide on iOS 26.4 or later. Not built: asking again after a
+significant change to the app, its age rating or these policies. Decide on that before publishing such a change.
+Android needs its own version (Play Age Signals) before a Google Play launch.
 
 ## 9b. The App Review sign-in
 
@@ -294,11 +304,12 @@ Store reviewers can't receive our email codes, so `appreview@truthshepherd.com` 
 3. Sign in with it once on your phone and finish the welcome steps, to check it works.
 4. If a reviewer deletes the account while testing deletion, repeat step 1.
 
-## 9c. Refuge permission wording, version 2
+## 9c. Refuge permissions, version 3
 
-After the build that names OpenRouter is on testers' phones, run
-`supabase/migrations/20261231000000_health_consent_v2.sql` in the SQL editor. Everyone is then asked again. Older
-builds can't turn Refuge on after this until they are updated.
+Refuge asks for two separate permissions: to collect health data, and to share it with the AI services. After the build
+with both screens is on testers' phones, run `supabase/migrations/20270101000000_health_sharing_consent.sql` in the SQL
+editor. Skip `20261231000000_health_consent_v2.sql`; this one replaces it. Everyone is then asked again. Older builds
+can't turn Refuge on after this until they are updated.
 
 ## 10. The website, truthshepherd.com (Cloudflare, free)
 
@@ -374,3 +385,15 @@ Run `supabase/migrations/20261223020000_signup_alerts.sql`, then store the addre
 - Change the address: `select vault.update_secret(id, 'new@example.com') from vault.secrets where name = 'signup_alert_to';`
 - Turn alerts off: `select cron.unschedule('signup-alerts');`
 - On a paid Resend plan, raise the limits (10 alerts, 80 emails a day) in `private.send_signup_alert()`.
+
+## 13. Renewal reminder emails
+
+About 7 days before a free month ends or a membership renews, the member gets an email with the date and how to cancel.
+Run `supabase/migrations/20270101010000_renewal_reminders.sql`. It uses the same Resend key as step 11.
+
+- **Sign in with Apple addresses.** Members who chose Hide My Email only get our emails if Apple knows the sender.
+  developer.apple.com > Certificates, Identifiers & Profiles > **Services** > **Sign in with Apple for Email
+  Communication** > Configure > **+**: add the domain `truthshepherd.com` and the address `disciple@truthshepherd.com`.
+- Monthly members get one every month. Canceled members get none.
+- Turn them off: `select cron.unschedule('renewal-reminders');`
+- On a paid Resend plan, raise the limit (50 a day) in `private.send_renewal_reminders()`.

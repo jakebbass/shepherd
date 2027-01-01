@@ -13,10 +13,10 @@ export const site = {
 // Who runs Shepherd, for the legal pages. Until all four are filled in, those pages keep their "Draft" banner
 // and stay out of search results. Filling them in publishes the pages.
 const owner = {
-  name: '', // the legal name behind the app: yours, or your company's. Use the same one as your Apple account.
-  state: '', // for example 'Texas'
-  county: '', // where court cases would be heard, for example 'Travis County'
-  effective: '', // for example 'January 5, 2027'
+  name: 'Jacob Bass', // the legal name behind the app: yours, or your company's. Use the same one as your Apple account.
+  state: 'Texas', // for example 'Texas'
+  county: 'Fayette County', // where court cases would be heard, for example 'Travis County'
+  effective: 'January 1, 2027', // for example 'January 5, 2027'
 };
 export const legal = {
   name: owner.name || '[legal name]',
