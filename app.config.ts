@@ -23,6 +23,8 @@ const config: ExpoConfig = {
     // Matches the truthshepherd.com domain (decided 2026-12-21). It cannot change once the app is in App Store Connect.
     bundleIdentifier: 'com.truthshepherd.app',
     usesAppleSignIn: true,
+    // Apple's age range, asked only where a law such as Texas SB 2420 applies (src/lib/age.ts).
+    entitlements: { 'com.apple.developer.declared-age-range': true },
     supportsTablet: false,
     // Only standard HTTPS encryption, so App Store Connect doesn't ask about export compliance on every build.
     config: { usesNonExemptEncryption: false },

@@ -51,6 +51,8 @@ Done (Dec 31): the project URL and **publishable** key are in `.env`, because EA
 1. developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > **+** > App IDs > App.
    Bundle ID: `com.truthshepherd.app` (step 0). Tick **Sign in with Apple**. Save.
    (EAS can also create this for you on the first `eas build`; still tick the capability.)
+   Also tick **Declared Age Range** (the Texas age check, `src/lib/age.ts`). EAS doesn't turn this one on by itself,
+   and the build fails without it. When you next run `eas build`, sign in with Apple so it makes a new profile.
 2. Supabase > Authentication > Sign In / Providers > **Apple**: enable it, and put the bundle ID in
    **Client IDs**. Leave the secret key empty: native iOS sign-in doesn't need one.
 3. Test Apple sign-in on a real iPhone with a TestFlight build (step 8).
@@ -282,6 +284,14 @@ Known problems (Dec 20, latest Xcode + Expo SDK 58):
 - OpenRouter > Settings > Privacy: keep input and output logging, and use of your data for product improvement, **off**.
   The Privacy Policy depends on it.
 - Supabase > Authentication > URL Configuration: nothing needed for native sign-in today.
+
+## 9a. The Texas age check
+
+Where Apple says an age law covers the person (Texas SB 2420), the app asks Apple for their age range before sign-in
+and stops under-13s. Everyone else sees nothing. The age range stays on the phone. To test it, use a sandbox Apple
+account and Apple's "Testing age assurance in sandbox" guide on iOS 26.4 or later. Not built: asking again after a
+significant change to the app, its age rating or these policies. Decide on that before publishing such a change.
+Android needs its own version (Play Age Signals) before a Google Play launch.
 
 ## 9b. The App Review sign-in
 
