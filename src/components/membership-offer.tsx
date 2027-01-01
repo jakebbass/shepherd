@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { Body, Button, Card, ErrorText, Heading, Screen, Small, Title } from '@/components/ui';
 import { makeStyles, radius, spacing, useColors } from '@/constants/theme';
 import { links } from '@/lib/legal';
-import { buy, getPlans, purchasesAvailable, restore, type Plan } from '@/lib/purchases';
+import { buy, getPlans, isStillProcessing, purchasesAvailable, restore, type Plan } from '@/lib/purchases';
 import { useMembership } from '@/providers/membership';
 
 // Membership offer (paywall). Used by the membership screen (Settings, and when
@@ -51,12 +51,20 @@ export function MembershipOffer({ step, onClose: close }: { step?: string; onClo
     if (!plan) return;
     setBusy('buy');
     setError(undefined);
+    setNote(undefined);
     try {
       const outcome = await buy(plan);
       await refresh();
       if (outcome === 'purchased') close();
     } catch (e) {
-      setError((e as Error)?.message ?? 'The purchase did not go through. You have not been charged.');
+      if (isStillProcessing(e)) {
+        setNote(
+          'This is taking longer than usual. If you finished the purchase, your membership will show up shortly. If it doesn’t, tap Restore purchases instead of buying again.',
+        );
+        await refresh();
+      } else {
+        setError((e as Error)?.message ?? 'The purchase did not go through. Please try again.');
+      }
     } finally {
       setBusy(null);
     }

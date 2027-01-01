@@ -11,6 +11,7 @@ import Purchases, {
   INTRO_ELIGIBILITY_STATUS,
   LOG_LEVEL,
   PACKAGE_TYPE,
+  PURCHASES_ERROR_CODE,
   type CustomerInfo,
   type PurchasesPackage,
 } from 'react-native-purchases';
@@ -125,6 +126,19 @@ export async function buy(plan: Plan): Promise<PurchaseOutcome> {
     throw e;
   }
 }
+
+/**
+ * The store or RevenueCat didn't answer in time. The purchase may still have gone through: it finishes by itself
+ * in the background or the next time the app opens.
+ */
+export const isStillProcessing = (e: unknown) => {
+  const code = (e as { code?: string })?.code;
+  return (
+    code === PURCHASES_ERROR_CODE.NETWORK_ERROR ||
+    code === PURCHASES_ERROR_CODE.OFFLINE_CONNECTION_ERROR ||
+    code === PURCHASES_ERROR_CODE.UNKNOWN_BACKEND_ERROR
+  );
+};
 
 /** Restore Purchases (required by Apple). True if a membership was found. */
 export async function restore(): Promise<boolean> {
